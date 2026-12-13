@@ -85,6 +85,32 @@
 
   var services = niche.services || [];
   var faqs = niche.faqs || [];
+  var gallery = niche.gallery || [];
+  var testimonials = niche.testimonials || [];
+  var heroImg = niche.hero_image || '';
+  var logoHtml = lead.domain
+    ? '<span style="background:' + esc(primaryHex) + '" class="w-9 h-9 rounded-xl text-white flex items-center justify-center text-sm font-black shadow-sm overflow-hidden"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(lead.domain) + '&sz=128" alt="" class="w-6 h-6 object-contain rounded" onerror="this.style.display='none'" /></span>'
+    : '<span style="background:' + esc(primaryHex) + '" class="w-9 h-9 rounded-xl text-white flex items-center justify-center text-sm font-black shadow-sm">' + esc(lead.business_name.slice(0, 2).toUpperCase()) + '</span>';
+  var heroBgStyle = heroImg
+    ? 'background-image:linear-gradient(105deg,rgba(15,23,42,0.92) 0%,rgba(15,23,42,0.78) 52%,rgba(15,23,42,0.52) 100%),url('' + esc(heroImg) + '');background-size:cover;background-position:center;'
+    : 'background:linear-gradient(135deg,' + esc(primaryHex) + ' 0%,#0f172a 60%,#1e293b 100%);';
+  var galleryCardsHtml = gallery.map(function (g) {
+    return '<div class="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition">' +
+      '<div class="aspect-[16/10] overflow-hidden bg-slate-200 relative">' +
+      '<img src="' + esc(g.img) + '" alt="' + esc(g.title) + '" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />' +
+      '<span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-white backdrop-blur-sm">' + esc(g.tag) + '</span>' +
+      '</div><div class="p-5"><h3 class="text-base font-extrabold text-slate-900">' + esc(g.title) + '</h3>' +
+      '<p class="mt-1 text-xs text-slate-500">Delivered by ' + esc(lead.business_name) + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') + '</p></div></div>';
+  }).join('');
+  var reviewsHtml = testimonials.map(function (r) {
+    return '<div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">' +
+      '<div><div class="text-amber-400 text-base tracking-widest mb-3">&#9733;&#9733;&#9733;&#9733;&#9733;</div>' +
+      '<p class="text-sm text-slate-700 leading-relaxed">&ldquo;' + esc(r.text) + '&rdquo;</p></div>' +
+      '<div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">' +
+      '<div><div class="font-extrabold text-slate-900">' + esc(r.name) + '</div><div class="text-slate-500">' + esc(r.role) + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') + '</div></div>' +
+      '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Verified</span></div></div>';
+  }).join('');
+  var mapQuery = encodeURIComponent(lead.address || cityLabel || 'United States');
 
   var claimBtnHtml = checkoutUrl
     ? '<a href="' + esc(checkoutUrl) + '" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow">Claim &amp; Launch This Website ($' + esc(offerPrice) + ') &rarr;</a>'
@@ -163,14 +189,15 @@
     '<header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">' +
     '  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">' +
     '    <a href="#" class="flex items-center gap-2.5 font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">' +
-    '      <span style="background:' + esc(primaryHex) + '" class="w-9 h-9 rounded-xl text-white flex items-center justify-center text-sm font-black shadow-sm">' + esc(lead.business_name.slice(0, 2).toUpperCase()) + '</span>' +
+           logoHtml +
     '      <span class="truncate max-w-[220px] sm:max-w-xs">' + esc(lead.business_name) + '</span>' +
     '    </a>' +
     '    <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">' +
+    '      <a href="#work" class="hover:text-slate-900 transition">Our Work</a>' +
     '      <a href="#services" class="hover:text-slate-900 transition">Services</a>' +
-    '      <a href="#why-us" class="hover:text-slate-900 transition">Why Us</a>' +
+    '      <a href="#reviews" class="hover:text-slate-900 transition">Reviews</a>' +
     '      <a href="#faq" class="hover:text-slate-900 transition">FAQ</a>' +
-    '      <a href="#quote" class="hover:text-slate-900 transition">Contact</a>' +
+    '      <a href="#location" class="hover:text-slate-900 transition">Location</a>' +
     '    </nav>' +
     '    <div class="flex items-center gap-2.5">' + headerPhoneHtml +
     '      <a href="#quote" style="background:' + esc(accentHex) + '" class="px-4 py-2 rounded-xl text-white font-bold text-sm shadow-sm hover:opacity-95 transition">Free Estimate</a>' +
@@ -178,21 +205,24 @@
     '  </div>' +
     '</header>' +
 
-    '<section style="background:linear-gradient(135deg, ' + esc(primaryHex) + ' 0%, #0f172a 60%, #1e293b 100%)" class="text-white relative overflow-hidden">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-20 relative grid lg:grid-cols-12 gap-10 items-center">' +
+    '<section style="' + heroBgStyle + '" class="text-white relative overflow-hidden">' +
+    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative grid lg:grid-cols-12 gap-10 items-center">' +
     '    <div class="lg:col-span-7 space-y-6">' +
-    '      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs sm:text-sm font-semibold text-slate-100">' +
-    '        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>' + esc(niche.hero_badge || '') + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') +
+    '      <div class="flex flex-wrap items-center gap-2.5">' +
+    '        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold text-white">' +
+    '          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>' + esc(niche.hero_badge || '') + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') +
+    '        </span>' +
+    '        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/20 backdrop-blur-md border border-amber-300/35 text-xs font-bold text-amber-200">&#9733;&#9733;&#9733;&#9733;&#9733; 4.9 Local Rating</span>' +
     '      </div>' +
-    '      <h1 class="text-3xl sm:text-5xl font-extrabold leading-tight tracking-tight">' + esc(niche.hero_headline || '') + '</h1>' +
+    '      <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.08] tracking-tight drop-shadow-sm">' + esc(niche.hero_headline || '') + '</h1>' +
     '      <p class="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">' + esc(niche.hero_sub || '') + '</p>' +
     '      <div class="flex flex-wrap items-center gap-3.5 pt-2">' + heroPhoneHtml +
-    '        <a href="#quote" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-slate-900 font-bold text-base shadow hover:bg-slate-100 transition">' + esc(niche.cta_primary || 'Request Quote') + ' &rarr;</a>' +
+    '        <a href="#quote" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-slate-900 font-bold text-base shadow-lg hover:bg-slate-100 transition">' + esc(niche.cta_primary || 'Request Quote') + ' &rarr;</a>' +
     '      </div>' +
-    '      <div class="grid grid-cols-3 gap-4 pt-4 border-t border-white/15 max-w-lg text-xs sm:text-sm">' +
-    '        <div><div class="font-extrabold text-lg text-white">5.0 &#9733;</div><div class="text-slate-300">Top Local Care</div></div>' +
-    '        <div><div class="font-extrabold text-lg text-white">Same-Day</div><div class="text-slate-300">Fast Dispatch</div></div>' +
-    '        <div><div class="font-extrabold text-lg text-white">Upfront</div><div class="text-slate-300">Clear Quotes</div></div>' +
+    '      <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/20 max-w-lg text-xs sm:text-sm">' +
+    '        <div><div class="font-extrabold text-xl text-white">5.0 &#9733;</div><div class="text-slate-200">Verified Local Care</div></div>' +
+    '        <div><div class="font-extrabold text-xl text-white">Same-Day</div><div class="text-slate-200">Priority Response</div></div>' +
+    '        <div><div class="font-extrabold text-xl text-white">Upfront</div><div class="text-slate-200">Written Estimates</div></div>' +
     '      </div>' +
     '    </div>' +
     '    <div id="quote" class="lg:col-span-5">' +
@@ -215,27 +245,38 @@
     '  </div>' +
     '</section>' +
 
-    '<section id="services" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6">' +
-    '  <div class="max-w-2xl">' +
-    '    <span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Our Core Services</span>' +
-    '    <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">Complete ' + esc(niche.label_en || 'Service') + ' Solutions</h2>' +
-    '    <p class="mt-3 text-slate-600">Trusted by local families and businesses' + (cityLabel ? ' throughout ' + esc(cityLabel) : '') + ' for precision work and fair pricing.</p>' +
+    (galleryCardsHtml ? '<section id="work" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4"><div class="max-w-2xl"><span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Craftsmanship &amp; Quality</span><h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">See Why Local Clients Trust ' + esc(lead.business_name) + '</h2><p class="mt-3 text-slate-600">Modern equipment, spotless attention to detail, and lasting results across ' + esc(cityLabel || 'your neighborhood') + '.</p></div><a href="#quote" style="color:' + esc(accentHex) + '" class="inline-flex items-center gap-2 text-sm font-bold hover:underline shrink-0">Request Your Estimate &rarr;</a></div><div class="mt-10 grid md:grid-cols-3 gap-6">' + galleryCardsHtml + '</div></section>' : '') +
+
+    '<section id="services" class="py-16 sm:py-20 bg-white border-y border-slate-200">' +
+    '  <div class="max-w-7xl mx-auto px-4 sm:px-6">' +
+    '    <div class="max-w-2xl">' +
+    '      <span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Our Core Services</span>' +
+    '      <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">Complete ' + esc(niche.label_en || 'Service') + ' Solutions</h2>' +
+    '      <p class="mt-3 text-slate-600">Trusted by local families and businesses' + (cityLabel ? ' throughout ' + esc(cityLabel) : '') + ' for precision work and fair pricing.</p>' +
+    '    </div>' +
+    '    <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">' + serviceCardsHtml + '</div>' +
     '  </div>' +
-    '  <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">' + serviceCardsHtml + '</div>' +
     '</section>' +
 
-    '<section id="why-us" class="py-16 bg-slate-900 text-white">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-2 gap-10 items-center">' +
-    '    <div>' +
-    '      <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Why Local Customers Choose Us</span>' +
-    '      <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold">Built on Craftsmanship, Speed &amp; Straightforward Honesty</h2>' +
-    '      <p class="mt-4 text-slate-300 leading-relaxed">When you call ' + esc(lead.business_name) + ', you reach real local professionals who treat your property and time with respect.</p>' +
+    (reviewsHtml ? '<section id="reviews" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6"><div class="text-center max-w-2xl mx-auto"><span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Verified Local Feedback</span><h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">Rated 5 Stars by ' + esc(cityLabel || 'Local') + ' Customers</h2></div><div class="mt-10 grid md:grid-cols-3 gap-6">' + reviewsHtml + '</div></section>' : '') +
+
+    '<section id="location" class="py-16 bg-slate-900 text-white">' +
+    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">' +
+    '    <div class="lg:col-span-5 space-y-4">' +
+    '      <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Service Area &amp; Direct Dispatch</span>' +
+    '      <h2 class="text-3xl sm:text-4xl font-extrabold">' + esc(lead.business_name) + '</h2>' +
+    '      <p class="text-slate-300 leading-relaxed text-sm sm:text-base">When you call ' + esc(lead.business_name) + ', you reach real local professionals who treat your property and time with respect.</p>' +
+           (lead.address ? '<p class="text-sm text-slate-200"><strong class="text-white">Address:</strong> ' + esc(lead.address) + '</p>' : '') +
+           (phoneDisplay ? '<p class="text-sm text-slate-200"><strong class="text-white">Direct Phone:</strong> <a href="tel:' + esc(phoneHref) + '" class="text-emerald-300 underline font-bold">' + esc(phoneDisplay) + '</a></p>' : '') +
+    '      <div class="pt-2 flex flex-wrap gap-3">' +
+           (phoneHref ? '<a href="tel:' + esc(phoneHref) + '" style="background:' + esc(accentHex) + '" class="px-5 py-3 rounded-xl text-white font-bold text-sm shadow-lg">Call ' + esc(phoneDisplay) + '</a>' : '') +
+    '        <a href="#quote" class="px-5 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm">Book Online &rarr;</a>' +
+    '      </div>' +
     '    </div>' +
-    '    <div class="bg-slate-800/80 border border-slate-700 rounded-2xl p-7 space-y-4">' +
-    '      <div class="text-sm font-bold text-emerald-400 uppercase tracking-wider">Service Area &amp; Direct Dispatch</div>' +
-    '      <div class="text-2xl font-extrabold">' + esc(lead.business_name) + '</div>' +
-           (lead.address ? '<p class="text-sm text-slate-300"><strong>Address:</strong> ' + esc(lead.address) + '</p>' : '') +
-           (phoneDisplay ? '<p class="text-sm text-slate-300"><strong>Phone:</strong> <a href="tel:' + esc(phoneHref) + '" class="text-white underline font-bold">' + esc(phoneDisplay) + '</a></p>' : '') +
+    '    <div class="lg:col-span-7">' +
+    '      <div class="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl bg-slate-800 h-72 sm:h-80">' +
+    '        <iframe title="Service Area Map" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + mapQuery + '&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>' +
+    '      </div>' +
     '    </div>' +
     '  </div>' +
     '</section>' +
