@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Website Conversion &amp; SEO Audit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="leads_public.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased min-h-screen">
+<div id="auditApp" class="max-w-5xl mx-auto px-4 sm:px-6 py-10 space-y-8"></div>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var slug = params.get('s') || '';
+  var cfg = window.APEX_CONFIG || {};
+  var sites = window.APEX_SITES || {};
+  var niches = window.APEX_NICHES || {};
+  var lead = slug ? sites[slug] : null;
+  var root = document.getElementById('auditApp');
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  if (!lead) {
+    root.innerHTML = '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center"><h1 class="text-xl font-bold">Audit Report Not Found</h1><p class="text-sm text-slate-400 mt-2">Please open the direct audit link from your email.</p></div>';
+    return;
+  }
+
+  var niche = niches[lead.niche] || niches.roofer || {};
+  var offerPrice = cfg.offer_price_usd || 399;
+  var avgJob = niche.avg_customer_value_usd || 1500;
+  var roiMultiple = (avgJob / offerPrice).toFixed(1);
+  var scoreColor = lead.audit_score < 50 ? 'text-rose-400' : (lead.audit_score < 80 ? 'text-amber-400' : 'text-emerald-400');
+  var metrics = lead.audit_metrics || {};
+  var issues = lead.audit_issues || [];
+
+  document.title = 'Website Audit — ' + lead.business_name;
+
+  var issuesHtml = issues.length
+    ? issues.map(function (iss) {
+        return '<li class="flex items-start gap-3 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-sm text-rose-100"><span class="text-rose-400 font-extrabold shrink-0">&#10007;</span><span>' + esc(iss) + '</span></li>';
+      }).join('')
+    : '<li class="flex items-start gap-3 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-sm text-amber-100"><span class="text-amber-400 font-extrabold shrink-0">!</span><span>Conversion layout, mobile CTA placement, and LocalBusiness schema can be upgraded for higher call volume.</span></li>';
+
+  root.innerHTML =
+    '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-6">' +
+    '  <div>' +
+    '    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs font-bold">LIVE TECHNICAL &amp; CONVERSION AUDIT</div>' +
+    '    <h1 class="mt-3 text-2xl sm:text-4xl font-extrabold text-white">' + esc(lead.business_name) + '</h1>' +
+    '    <p class="mt-1 text-sm text-slate-400">' + esc(niche.label_en || '') + (lead.city_label ? ' &bull; ' + esc(lead.city_label) : '') + (lead.current_website ? ' &bull; Audited URL: <span class="text-slate-200">' + esc(lead.current_website) + '</span>' : '') + '</p>' +
+    '  </div>' +
+    '  <div class="shrink-0 bg-slate-900 border border-slate-800 rounded-2xl px-6 py-4 text-center">' +
+    '    <div class="text-xs uppercase tracking-wider text-slate-400 font-bold">Current Website Score</div>' +
+    '    <div class="mt-1 text-4xl font-extrabold ' + scoreColor + '">' + esc(lead.audit_score) + '<span class="text-lg text-slate-500">/100</span></div>' +
+    '  </div>' +
+    '</div>' +
+
+    '<div class="bg-gradient-to-r from-emerald-500/15 via-teal-500/10 to-slate-900 border border-emerald-500/30 rounded-2xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">' +
+    '  <div>' +
+    '    <h2 class="text-xl font-extrabold text-white">We Already Built Your Upgraded Website Preview</h2>' +
+    '    <p class="mt-1 text-sm text-slate-300">Instead of sending a cold pitch, we fixed every issue below in a live ready-to-launch site for ' + esc(lead.business_name) + '.</p>' +
+    '  </div>' +
+    '  <div class="flex flex-wrap gap-3 shrink-0">' +
+    '    <a href="index.html?s=' + encodeURIComponent(slug) + '" class="px-5 py-3 rounded-xl bg-white text-slate-950 font-extrabold text-sm hover:bg-slate-200 transition">Open Live Preview &rarr;</a>' +
+    '    <a href="index.html?s=' + encodeURIComponent(slug) + '#claim" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Launch for $' + esc(offerPrice) + '</a>' +
+    '  </div>' +
+    '</div>' +
+
+    '<div class="grid lg:grid-cols-12 gap-6">' +
+    '  <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-6">' +
+    '    <h3 class="text-lg font-extrabold text-white">Detected Bottlenecks Costing You Leads</h3>' +
+    '    <ul class="mt-5 space-y-3">' + issuesHtml + '</ul>' +
+    '  </div>' +
+    '  <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-6 flex flex-col justify-between">' +
+    '    <div>' +
+    '      <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Simple ROI Math</span>' +
+    '      <h3 class="mt-2 text-lg font-extrabold text-white">Pays For Itself With Just 1 New Customer</h3>' +
+    '      <div class="mt-5 space-y-3 text-sm">' +
+    '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">Avg. ' + esc(niche.label_en || '') + ' Job Value</span><strong class="text-white">$' + esc(avgJob) + '</strong></div>' +
+    '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">One-Time Turnkey Website Setup</span><strong class="text-emerald-400">$' + esc(offerPrice) + '</strong></div>' +
+    '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">Return From 1 Extra Local Job</span><strong class="text-emerald-300">' + esc(roiMultiple) + 'x ROI</strong></div>' +
+    '      </div>' +
+    '    </div>' +
+    '    <div class="mt-6 p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">Prepared by <strong class="text-slate-200">' + esc(cfg.agency_name || 'ApexLocal Web Studio') + '</strong>.</div>' +
+    '  </div>' +
+    '</div>' +
+
+    '<div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 overflow-x-auto">' +
+    '  <h3 class="text-lg font-extrabold text-white mb-4">Current Setup vs. Your New Upgrade</h3>' +
+    '  <table class="w-full text-sm text-left">' +
+    '    <thead><tr class="border-b border-slate-800 text-slate-400 text-xs uppercase"><th class="py-2.5 pr-4">Conversion Factor</th><th class="py-2.5 pr-4">Current Website</th><th class="py-2.5">New Built Preview</th></tr></thead>' +
+    '    <tbody class="divide-y divide-slate-800/70">' +
+    '      <tr><td class="py-3 pr-4 font-semibold">HTTPS SSL Security</td><td class="py-3 pr-4 ' + (metrics.has_ssl ? 'text-emerald-400' : 'text-rose-400') + '">' + (metrics.has_ssl ? 'Active' : 'Missing / Warning') + '</td><td class="py-3 text-emerald-400 font-semibold">&#10003; Included Free</td></tr>' +
+    '      <tr><td class="py-3 pr-4 font-semibold">Mobile Viewport &amp; Sticky Call Bar</td><td class="py-3 pr-4 ' + (metrics.has_viewport && metrics.has_tel_link ? 'text-emerald-400' : 'text-rose-400') + '">' + (metrics.has_viewport && metrics.has_tel_link ? 'Present' : 'Missing / Needs Fix') + '</td><td class="py-3 text-emerald-400 font-semibold">&#10003; 1-Tap iPhone &amp; Android Ready</td></tr>' +
+    '      <tr><td class="py-3 pr-4 font-semibold">Google LocalBusiness Schema</td><td class="py-3 pr-4 ' + (metrics.has_schema ? 'text-emerald-400' : 'text-rose-400') + '">' + (metrics.has_schema ? 'Detected' : 'Missing') + '</td><td class="py-3 text-emerald-400 font-semibold">&#10003; Pre-Installed JSON-LD</td></tr>' +
+    '      <tr><td class="py-3 pr-4 font-semibold">Above-the-Fold Quote Form</td><td class="py-3 pr-4 ' + (metrics.has_form ? 'text-emerald-400' : 'text-rose-400') + '">' + (metrics.has_form ? 'Detected' : 'Missing') + '</td><td class="py-3 text-emerald-400 font-semibold">&#10003; High-Converting Hero Form</td></tr>' +
+    '    </tbody>' +
+    '  </table>' +
+    '</div>';
+})();
+</script>
+</body>
+</html>
