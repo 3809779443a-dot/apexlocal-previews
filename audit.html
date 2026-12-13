@@ -36,7 +36,9 @@
   }
 
   var niche = niches[lead.niche] || niches.roofer || {};
-  var offerPrice = cfg.offer_price_usd || 399;
+  var offerPrice = cfg.offer_price_usd || 249;
+  var origPrice = cfg.original_price_usd || 399;
+  var savings = Math.max(0, origPrice - offerPrice);
   var avgJob = niche.avg_customer_value_usd || 1500;
   var roiMultiple = (avgJob / offerPrice).toFixed(1);
   var scoreColor = lead.audit_score < 50 ? 'text-rose-400' : (lead.audit_score < 80 ? 'text-amber-400' : 'text-emerald-400');
@@ -71,7 +73,7 @@
     '  </div>' +
     '  <div class="flex flex-wrap gap-3 shrink-0">' +
     '    <a href="index.html?s=' + encodeURIComponent(slug) + '" class="px-5 py-3 rounded-xl bg-white text-slate-950 font-extrabold text-sm hover:bg-slate-200 transition">Open Live Preview &rarr;</a>' +
-    '    <a href="index.html?s=' + encodeURIComponent(slug) + '#claim" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Launch for $' + esc(offerPrice) + '</a>' +
+    '    <a href="index.html?s=' + encodeURIComponent(slug) + '#claim" class="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">48h Launch Special: <s class="opacity-60">$' + esc(origPrice) + '</s> $' + esc(offerPrice) + '</a>' +
     '  </div>' +
     '</div>' +
 
@@ -86,7 +88,7 @@
     '      <h3 class="mt-2 text-lg font-extrabold text-white">Pays For Itself With Just 1 New Customer</h3>' +
     '      <div class="mt-5 space-y-3 text-sm">' +
     '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">Avg. ' + esc(niche.label_en || '') + ' Job Value</span><strong class="text-white">$' + esc(avgJob) + '</strong></div>' +
-    '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">One-Time Turnkey Website Setup</span><strong class="text-emerald-400">$' + esc(offerPrice) + '</strong></div>' +
+    '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">48h Launch Special (Normally $' + esc(origPrice) + ')</span><strong class="text-emerald-400"><s class="text-slate-500 font-normal">$' + esc(origPrice) + '</s> $' + esc(offerPrice) + '</strong></div>' +
     '        <div class="flex justify-between py-2 border-b border-slate-800"><span class="text-slate-400">Return From 1 Extra Local Job</span><strong class="text-emerald-300">' + esc(roiMultiple) + 'x ROI</strong></div>' +
     '      </div>' +
     '    </div>' +

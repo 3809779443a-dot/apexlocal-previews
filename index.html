@@ -51,7 +51,9 @@
   var cityLabel = lead.city_label || '';
   var phoneDisplay = lead.phone_display || '';
   var phoneHref = lead.phone_href || '';
-  var offerPrice = cfg.offer_price_usd || 399;
+  var offerPrice = cfg.offer_price_usd || 249;
+  var origPrice = cfg.original_price_usd || 399;
+  var savings = Math.max(0, origPrice - offerPrice);
   var monthlyCare = cfg.monthly_care_usd || 49;
   var agencyName = cfg.agency_name || 'ApexLocal Web Studio';
   var agencyEmail = cfg.agency_email || '3809779443a@gmail.com';
@@ -124,7 +126,7 @@
     '  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">' +
     '    <div class="flex items-center gap-2 text-center sm:text-left">' +
     '      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE PREVIEW</span>' +
-    '      <span>Custom Website Preview Built for <strong class="text-white">' + esc(lead.business_name) + '</strong> — Ready to launch on your domain in 24h ($' + esc(offerPrice) + ' one-time)</span>' +
+    '      <span>Custom Website Preview Built for <strong class="text-white">' + esc(lead.business_name) + '</strong> — 48h Launch Special: <s class="opacity-60">$' + esc(origPrice) + '</s> <strong class="text-emerald-300">$' + esc(offerPrice) + ' one-time</strong></span>' +
     '    </div>' +
     '    <div class="flex items-center gap-2 shrink-0">' +
     '      <a href="audit.html?s=' + encodeURIComponent(slug) + '" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold border border-slate-700 transition">See Your Website Audit (' + esc(lead.audit_score) + '/100)</a>' +
@@ -140,7 +142,7 @@
     '    <h3 class="text-2xl font-extrabold text-slate-900">Launch This Website for ' + esc(lead.business_name) + '</h3>' +
     '    <p class="mt-2 text-sm text-slate-600 leading-relaxed">We already built your mobile-first website with click-to-call, instant lead capture, and Google LocalBusiness Schema.</p>' +
     '    <div class="mt-4 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">' +
-    '      <div class="flex justify-between"><span class="text-slate-600">One-Time Setup &amp; Launch on Your Domain:</span><strong class="text-slate-900">$' + esc(offerPrice) + '</strong></div>' +
+    '      <div class="flex justify-between"><span class="text-slate-600">48h Launch Special (Save $' + esc(savings) + ' off $' + esc(origPrice) + '):</span><strong class="text-emerald-700"><s class="text-slate-400 font-normal">$' + esc(origPrice) + '</s> $' + esc(offerPrice) + '</strong></div>' +
     '      <div class="flex justify-between"><span class="text-slate-600">Optional Hosting, SSL &amp; Updates:</span><strong class="text-slate-900">$' + esc(monthlyCare) + '/mo</strong></div>' +
     '      <div class="flex justify-between"><span class="text-slate-600">Preview Built By:</span><strong class="text-slate-900">' + esc(agencyName) + '</strong></div>' +
     '    </div>' +
