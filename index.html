@@ -5,17 +5,818 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Client Website Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --vip-bg: #060913;
+    --vip-a1: #38bdf8;
+    --vip-a2: #10b981;
+    --vip-orb1: #0ea5e9;
+    --vip-orb2: #10b981;
+    --glass-surface: rgba(13, 20, 36, 0.68);
+    --glass-border: rgba(255, 255, 255, 0.10);
+  }
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--vip-bg);
+    color: #f8fafc;
+    overflow-x: hidden;
+  }
+  h1, h2, h3, .font-display { font-family: 'Outfit', sans-serif; }
+
+  .noise-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  #scrollProgressBar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%; z-index: 95;
+    background: linear-gradient(90deg, var(--vip-a2), var(--vip-a1));
+    box-shadow: 0 0 14px var(--vip-a1);
+    transition: width 60ms linear;
+  }
+  .orb {
+    position: fixed; border-radius: 9999px; filter: blur(120px); pointer-events: none;
+    z-index: 0; opacity: 0.24; will-change: transform;
+  }
+  .orb-1 { width: 520px; height: 520px; top: -150px; right: -120px; background: radial-gradient(circle, var(--vip-orb1), transparent 70%); }
+  .orb-2 { width: 460px; height: 460px; bottom: -140px; left: -120px; background: radial-gradient(circle, var(--vip-orb2), transparent 70%); }
+
+  .btn-shimmer { position: relative; overflow: hidden; }
+  .btn-shimmer::after {
+    content: ""; position: absolute; top: -50%; left: -75%; width: 45%; height: 200%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+    transform: skewX(-24deg); transition: left 620ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
+  }
+  .btn-shimmer:hover::after { left: 135%; }
+
+  #siteHeaderWrap {
+    position: sticky; top: 10px; z-index: 60; padding: 0 16px;
+    transition: all 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #siteHeader {
+    max-width: 1280px; margin: 0 auto; border-radius: 20px;
+    background: rgba(9, 14, 28, 0.58); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    transition: all 380ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #siteHeaderWrap.scrolled #siteHeader {
+    max-width: 1180px; border-radius: 9999px; background: rgba(6, 10, 22, 0.92);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16), 0 22px 50px -12px rgba(0, 0, 0, 0.78);
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(26px) scale(0.985);
+    transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.in-view { opacity: 1; transform: translateY(0) scale(1); }
+
+  .bento-card {
+    position: relative; background: var(--glass-surface);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14), 0 24px 60px -18px rgba(0, 0, 0, 0.65);
+    border-radius: 24px; overflow: hidden; transform-style: preserve-3d;
+    transition: transform 220ms ease-out, border-color 280ms ease; --mx: 50%; --my: 50%;
+  }
+  .bento-card::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.09), transparent 55%);
+    opacity: 0; transition: opacity 260ms ease; z-index: 2;
+  }
+  .bento-card:hover::before { opacity: 1; }
+  .bento-card:hover { border-color: rgba(255, 255, 255, 0.28); }
+
+  @keyframes marqueeScroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  .marquee-track { display: flex; width: max-content; animation: marqueeScroll 34s linear infinite; }
+  .marquee-wrap:hover .marquee-track { animation-play-state: paused; }
+
+  .showroom-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 22px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.16), 0 28px 70px -15px rgba(0, 0, 0, 0.78);
+    background: #040710;
+  }
+  .showroom-img {
+    width: 100%; height: 100%; object-fit: cover;
+    transition: opacity 260ms ease, transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .spec-track { height: 7px; border-radius: 9999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .spec-fill {
+    height: 100%; border-radius: 9999px;
+    background: linear-gradient(90deg, var(--vip-a1), var(--vip-a2));
+    transition: width 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .install-bar-track { height: 3px; border-radius: 9999px; background: rgba(255, 255, 255, 0.10); overflow: hidden; }
+  .install-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--vip-a1), var(--vip-a2)); }
+
+  .faq-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .faq-item.open .faq-body { grid-template-rows: 1fr; }
+  .faq-inner { overflow: hidden; }
+  .faq-plus { transition: transform 260ms ease; }
+  .faq-item.open .faq-plus { transform: rotate(45deg); color: var(--vip-a1); }
+
+  @keyframes gradShift { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .text-accent-kinetic {
+    background: linear-gradient(120deg, var(--vip-a1) 0%, var(--vip-a2) 55%, var(--vip-a1) 100%);
+    background-size: 200% 200%; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: gradShift 6s ease infinite;
+  }
+</style>
   <script src="leads_public.js"></script>
-  <style>
-    body { font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif; }
-  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased">
+<body class="bg-[#060913] text-slate-100 antialiased pb-20 md:pb-0">
 <div id="app"></div>
 <script>
+
+window.mountApexVipSite = function (rootEl, cfg, niche, lead, slug, showPreviewBar, assetMap) {
+  if (!rootEl || !lead) return;
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function imgUrl(u) {
+    if (!u) return '';
+    if (assetMap && assetMap[u]) return assetMap[u];
+    return u;
+  }
+
+  var bgHex = niche.bg_hex || '#060913';
+  var a1 = niche.accent1 || '#38bdf8';
+  var a2 = niche.accent2 || '#10b981';
+  var orb1 = niche.orb1 || a1;
+  var orb2 = niche.orb2 || a2;
+  document.documentElement.style.setProperty('--vip-bg', bgHex);
+  document.documentElement.style.setProperty('--vip-a1', a1);
+  document.documentElement.style.setProperty('--vip-a2', a2);
+  document.documentElement.style.setProperty('--vip-orb1', orb1);
+  document.documentElement.style.setProperty('--vip-orb2', orb2);
+  document.body.style.backgroundColor = bgHex;
+
+  var gradBtn = 'linear-gradient(135deg, ' + a1 + ', ' + a2 + ')';
+  var cityLabel = lead.city_label || (lead.city ? (lead.city + (lead.state ? ', ' + lead.state : '')) : 'Your Local Area');
+  var cityShort = lead.city || cityLabel;
+  var phoneDisplay = lead.phone_display || '(800) 555-0199';
+  var phoneHref = lead.phone_href || '';
+  var offerPrice = cfg.offer_price_usd || 249;
+  var origPrice = cfg.original_price_usd || 399;
+  var savings = Math.max(0, origPrice - offerPrice);
+  var monthlyCare = cfg.monthly_care_usd || 49;
+  var agencyName = cfg.agency_name || 'ApexLocal Web Studio';
+  var agencyEmail = cfg.agency_email || '3809779443a@gmail.com';
+  var checkoutUrl = (cfg.payment_checkout_url || '').trim();
+  var auditHref = lead.audit_url || ('audit.html?s=' + encodeURIComponent(slug || ''));
+  var biz = lead.business_name || 'Local Specialist';
+  var initials = (biz.replace(/[^A-Za-z0-9]/g, '').slice(0, 2) || 'AP').toUpperCase();
+  var year = new Date().getFullYear();
+
+  var PHONE_SVG = '<svg class="w-3.5 h-3.5 shrink-0" style="color:' + esc(a1) + '" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>';
+
+  var navLabels = niche.nav_labels || ['Options', 'Process', 'Estimator', 'Services', 'Reviews'];
+  var headlines = niche.headline_lines || [niche.hero_headline || biz, 'Fast Local Service', 'Done Right Today.'];
+  var counters = niche.counters || [
+    { target: 4500, suffix: '+', label: 'Local Clients' },
+    { target: 60, suffix: ' Min', label: 'Fast Response' },
+    { target: 100, suffix: '%', label: 'Workmanship Warranty' }
+  ];
+  var marquee = niche.marquee || [];
+  var showroom = niche.showroom || { items: [], spec_labels: ['Quality', 'Speed', 'Value'] };
+  var calc = niche.calculator || {};
+  var inst = niche.installation || { steps: [] };
+  var services = niche.services || [];
+  var revFilters = niche.review_filters || [{ key: 'all', label: 'All (4)' }];
+  var revCards = niche.review_cards || [];
+  var faqs = niche.faqs || [];
+  var trustPill = niche.hero_trust_pill || { title: biz, badge: 'Verified Pro' };
+  var disp = niche.dispatch_checker || {};
+  var mapQuery = encodeURIComponent(lead.address || cityLabel || 'United States');
+
+  var mailSubject = encodeURIComponent('LAUNCH $' + offerPrice + ' VIP Website - ' + biz);
+  var mailBody = encodeURIComponent('Hi Petro,\n\nPlease send the $' + offerPrice + ' Payoneer invoice to launch the new VIP website for ' + biz + '.');
+
+  var previewBarHtml = '';
+  var claimModalHtml = '';
+  if (showPreviewBar) {
+    var claimBtn = checkoutUrl
+      ? '<a href="' + esc(checkoutUrl) + '" target="_blank" rel="noopener" style="background:' + gradBtn + '" class="btn-shimmer px-3 py-1 rounded-lg text-slate-950 font-extrabold cursor-pointer hover:opacity-95 transition whitespace-nowrap">Claim VIP Site ($' + esc(offerPrice) + ') &rarr;</a>'
+      : '<button type="button" id="vipOpenClaimBtn" style="background:' + gradBtn + '" class="btn-shimmer px-3 py-1 rounded-lg text-slate-950 font-extrabold cursor-pointer hover:opacity-95 transition whitespace-nowrap">Claim VIP Site ($' + esc(offerPrice) + ') &rarr;</button>';
+
+    previewBarHtml =
+      '<div id="vipPreviewBar" class="relative z-50 bg-slate-950/95 border-b border-white/15 px-4 py-2 text-xs text-slate-200">' +
+      '  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">' +
+      '    <div class="flex items-center gap-2">' +
+      '      <span class="px-2 py-0.5 rounded-full bg-white/10 border border-white/20 font-bold tracking-wide" style="color:' + esc(a1) + '">VIP PREVIEW</span>' +
+      '      <span>Custom Built for <strong class="text-white">' + esc(biz) + '</strong> &bull; 48h Launch Special: <s class="text-slate-500">$' + esc(origPrice) + '</s> <strong style="color:' + esc(a2) + '">$' + esc(offerPrice) + '</strong></span>' +
+      '    </div>' +
+      '    <div class="flex items-center gap-2">' +
+      '      <a href="' + esc(auditHref) + '" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-semibold transition whitespace-nowrap">Audit (' + esc(lead.audit_score || 0) + '/100)</a>' +
+             claimBtn +
+      '      <button type="button" id="vipHideBarBtn" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer" title="Hide Bar">&times;</button>' +
+      '    </div>' +
+      '  </div>' +
+      '</div>';
+
+    claimModalHtml =
+      '<div id="claimModal" class="hidden fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">' +
+      '  <div class="bg-slate-900 border border-white/15 rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative text-white">' +
+      '    <button type="button" id="vipCloseClaimBtn" class="absolute top-4 right-4 text-slate-400 hover:text-white text-xl font-bold cursor-pointer">&times;</button>' +
+      '    <div class="inline-flex px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-3">24-Hour Turnkey VIP Launch</div>' +
+      '    <h3 class="font-display text-2xl font-extrabold">Launch This VIP Site for ' + esc(biz) + '</h3>' +
+      '    <p class="mt-2 text-sm text-slate-300">We connect your custom domain, customize any photos/copy you prefer, wire live notifications, and launch in 24 hours.</p>' +
+      '    <div class="mt-4 bg-white/5 rounded-2xl p-4 border border-white/10 space-y-2 text-sm">' +
+      '      <div class="flex justify-between"><span class="text-slate-400">48h Launch Special (Save $' + esc(savings) + ' off $' + esc(origPrice) + '):</span><strong class="text-emerald-400"><s class="text-slate-500 font-normal">$' + esc(origPrice) + '</s> $' + esc(offerPrice) + '</strong></div>' +
+      '      <div class="flex justify-between"><span class="text-slate-400">Optional Hosting, SSL &amp; Updates:</span><strong class="text-white">$' + esc(monthlyCare) + '/mo</strong></div>' +
+      '      <div class="flex justify-between"><span class="text-slate-400">Studio:</span><strong class="text-white">' + esc(agencyName) + '</strong></div>' +
+      '    </div>' +
+      '    <form id="claimReserveForm" class="mt-4 space-y-3">' +
+      '      <input id="claimName" type="text" required placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none" />' +
+      '      <input id="claimEmail" type="email" required placeholder="Best Email for $' + esc(offerPrice) + ' Payoneer Invoice" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none" />' +
+      '      <input id="claimDomain" type="text" value="' + esc(lead.domain || '') + '" placeholder="Your Domain (e.g. yourbusiness.com)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none" />' +
+      '      <button id="claimSubmitBtn" type="submit" style="background:' + gradBtn + '" class="btn-shimmer w-full py-3 rounded-xl text-slate-950 font-extrabold text-sm cursor-pointer">Request Launch &amp; $' + esc(offerPrice) + ' Payoneer Invoice</button>' +
+      '    </form>' +
+      '    <div id="claimSuccess" class="hidden mt-4 p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-100 text-sm space-y-2.5">' +
+      '      <div class="font-bold">Launch request received for ' + esc(biz) + '!</div>' +
+      '      <a id="mailtoFallback" href="mailto:' + esc(agencyEmail) + '?subject=' + mailSubject + '&body=' + mailBody + '" class="inline-block w-full text-center py-2.5 px-3 rounded-lg bg-white text-slate-950 font-bold text-xs">Confirm via Email &amp; Receive $' + esc(offerPrice) + ' Invoice &rarr;</a>' +
+      '    </div>' +
+      '  </div>' +
+      '</div>';
+  }
+
+  var headerPhoneHtml = phoneHref
+    ? '<a href="tel:' + esc(phoneHref) + '" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white transition whitespace-nowrap">' + PHONE_SVG + '<span>' + esc(phoneDisplay) + '</span></a>'
+    : '';
+
+  var heroPhoneBtn = phoneHref
+    ? '<a href="tel:' + esc(phoneHref) + '" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-white font-bold text-sm sm:text-base transition">' + PHONE_SVG + '<span>' + esc(phoneDisplay) + '</span></a>'
+    : '';
+
+  var logoHtml = lead.domain
+    ? '<span style="background:' + gradBtn + '" class="w-9 h-9 rounded-xl text-slate-950 flex items-center justify-center font-black text-sm shadow-lg shrink-0 overflow-hidden"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(lead.domain) + '&sz=128" alt="" class="w-6 h-6 object-contain rounded" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + esc(initials) + '\'" /></span>'
+    : '<span style="background:' + gradBtn + '" class="w-9 h-9 rounded-xl text-slate-950 flex items-center justify-center font-black text-sm shadow-lg shrink-0">' + esc(initials) + '</span>';
+
+  var showroomBtnsHtml = (showroom.items || []).map(function (it, idx) {
+    var active = idx === 0;
+    return '<button type="button" id="showroomBtn-' + idx + '" data-sr-idx="' + idx + '" class="sr-btn text-left p-4 rounded-2xl border transition cursor-pointer ' +
+      (active ? 'bg-white/10 border-white/40 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10') + '">' +
+      '  <div class="flex items-center justify-between gap-2">' +
+      '    <span class="font-display font-bold text-base text-white">' + esc(it.name) + '</span>' +
+      '    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0" style="background:' + esc(a1) + '25;color:' + esc(a1) + '">' + esc(it.pill) + '</span>' +
+      '  </div>' +
+      '  <p class="mt-1 text-xs text-slate-300">' + esc(it.short) + '</p>' +
+      '</button>';
+  }).join('');
+
+  var firstSr = (showroom.items && showroom.items[0]) || {};
+  var srLabels = showroom.spec_labels || ['Quality', 'Speed', 'Value'];
+  var firstSpecs = firstSr.specs || [['Top Rated', 94], ['Same-Day', 90], ['Warranty', 95]];
+
+  var stepBtnsHtml = (inst.steps || []).map(function (st, idx) {
+    var active = idx === 0;
+    return '<button type="button" id="installBtn-' + idx + '" data-inst-idx="' + idx + '" class="inst-btn text-left p-4 rounded-2xl border transition cursor-pointer space-y-2 ' +
+      (active ? 'bg-white/10 border-white/40 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10') + '">' +
+      '  <div class="flex items-center justify-between gap-2">' +
+      '    <div class="flex items-center gap-3">' +
+      '      <span class="inst-num w-8 h-8 rounded-lg font-display font-extrabold text-xs flex items-center justify-center ' + (active ? 'text-slate-950' : 'bg-white/10 text-slate-200') + '"' + (active ? ' style="background:' + esc(a1) + '"' : '') + '>' + esc(st.num) + '</span>' +
+      '      <span class="font-display font-bold text-sm sm:text-base text-white">' + esc(st.title) + '</span>' +
+      '    </div>' +
+      '    <span class="text-[11px] font-bold text-slate-400 shrink-0">' + esc(st.duration) + '</span>' +
+      '  </div>' +
+      '  <p class="text-xs text-slate-300 pl-11">' + esc(st.short) + '</p>' +
+      '  <div class="install-bar-track ml-11"><div id="installBar-' + idx + '" class="install-bar-fill"></div></div>' +
+      '</button>';
+  }).join('');
+  var firstStep = (inst.steps && inst.steps[0]) || {};
+
+  var servicesHtml = services.map(function (s, idx) {
+    return '<div class="reveal bento-card p-6 space-y-3" data-delay="' + (idx * 50) + '">' +
+      '  <div class="w-10 h-10 rounded-xl flex items-center justify-center font-display font-extrabold text-sm text-slate-950" style="background:' + gradBtn + '">0' + (idx + 1) + '</div>' +
+      '  <h3 class="font-display text-lg font-bold text-white">' + esc(s.title) + '</h3>' +
+      '  <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">' + esc(s.desc) + '</p>' +
+      '  <a href="#booking" class="inline-flex items-center gap-1 text-xs font-bold hover:underline" style="color:' + esc(a1) + '">Schedule Service &rarr;</a>' +
+      '</div>';
+  }).join('');
+
+  var filterBtnsHtml = revFilters.map(function (rf, idx) {
+    return '<button type="button" data-rev-cat="' + esc(rf.key) + '" class="rev-filter px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ' +
+      (idx === 0 ? 'bg-white/15 border-white/40 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10') + '">' + esc(rf.label) + '</button>';
+  }).join('');
+
+  var revCardsHtml = revCards.map(function (rc) {
+    var txt = String(rc.text || '').replace(/\{city\}/g, cityShort).replace(/\{business\}/g, biz);
+    var meta = String(rc.meta || '').replace(/\{city\}/g, cityShort).replace(/\{business\}/g, biz);
+    return '<div class="reveal bento-card rev-card p-5 flex flex-col justify-between space-y-4" data-cat="' + esc(rc.cat) + '">' +
+      '  <div class="space-y-2.5">' +
+      '    <div class="flex items-center justify-between"><span class="text-amber-400 text-xs">&#9733;&#9733;&#9733;&#9733;&#9733;</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-200">Google</span></div>' +
+      '    <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">&ldquo;' + esc(txt) + '&rdquo;</p>' +
+      '  </div>' +
+      '  <div class="pt-3 border-t border-white/10 flex items-center gap-2.5 text-xs">' +
+      '    <span class="w-8 h-8 rounded-full flex items-center justify-center font-bold text-slate-950 shrink-0" style="background:' + gradBtn + '">' + esc(rc.initials) + '</span>' +
+      '    <div><div class="font-bold text-white">' + esc(rc.name) + '</div><div class="text-[11px] text-slate-400">' + esc(meta) + '</div></div>' +
+      '  </div>' +
+      '</div>';
+  }).join('');
+
+  var faqHtml = faqs.map(function (pair, idx) {
+    return '<div class="faq-item bento-card ' + (idx === 0 ? 'open' : '') + '">' +
+      '  <button type="button" class="faq-toggle w-full p-5 text-left flex items-center justify-between gap-4 cursor-pointer">' +
+      '    <span class="font-display font-bold text-sm sm:text-base text-white">' + esc(pair[0]) + '</span>' +
+      '    <span class="faq-plus text-xl font-bold text-slate-400 shrink-0">+</span>' +
+      '  </button>' +
+      '  <div class="faq-body"><div class="faq-inner px-5 pb-5 text-xs sm:text-sm text-slate-300 leading-relaxed">' + esc(pair[1]) + '</div></div>' +
+      '</div>';
+  }).join('');
+
+  var marqueeItemsHtml = marquee.concat(marquee).map(function (m) {
+    return '<span class="mx-6 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300">' +
+      '<span class="w-1.5 h-1.5 rounded-full" style="background:' + esc(a2) + '"></span>' + esc(m) + '</span>';
+  }).join('');
+
+  var bookingServiceOptions = ((calc.group2 && calc.group2.options) || []).map(function (op) {
+    return '<option value="' + esc(op.label) + '">' + esc(op.label) + '</option>';
+  }).join('');
+
+  function renderCalcGroup(gId, groupObj, idxSel) {
+    if (!groupObj) return '';
+    var btns = (groupObj.options || []).map(function (op, i) {
+      return '<button type="button" data-cg="' + gId + '" data-ci="' + i + '" class="calc-opt px-3 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer text-left ' +
+        (i === idxSel ? 'bg-white/15 border-white/45 text-white shadow-sm' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10') + '">' +
+        esc(op.label) + '</button>';
+    }).join('');
+    return '<div class="space-y-2"><div class="text-xs font-bold uppercase tracking-wider text-slate-400">' + esc(groupObj.label) + '</div><div class="grid grid-cols-2 gap-2">' + btns + '</div></div>';
+  }
+
+  rootEl.innerHTML =
+    '<div class="noise-overlay"></div>' +
+    '<div id="scrollProgressBar"></div>' +
+    '<div class="orb orb-1" data-parallax-orb="0.06"></div>' +
+    '<div class="orb orb-2" data-parallax-orb="-0.05"></div>' +
+    previewBarHtml + claimModalHtml +
+
+    '<div id="siteHeaderWrap">' +
+    '  <header id="siteHeader" class="px-4 sm:px-6 h-16 flex items-center justify-between gap-4">' +
+    '    <a href="#" class="flex items-center gap-3 font-display font-extrabold text-sm sm:text-base tracking-tight text-white whitespace-nowrap shrink-0">' +
+           logoHtml + '<span class="truncate max-w-[190px] sm:max-w-[260px]">' + esc(biz) + '</span>' +
+    '    </a>' +
+    '    <nav class="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-300 whitespace-nowrap">' +
+    '      <a href="#showroom" class="hover:text-white transition whitespace-nowrap">' + esc(navLabels[0]) + '</a>' +
+    '      <a href="#installation" class="hover:text-white transition whitespace-nowrap">' + esc(navLabels[1]) + '</a>' +
+    '      <a href="#calculator" class="hover:text-white transition whitespace-nowrap">' + esc(navLabels[2]) + '</a>' +
+    '      <a href="#services" class="hover:text-white transition whitespace-nowrap">' + esc(navLabels[3]) + '</a>' +
+    '      <a href="#reviews" class="hover:text-white transition whitespace-nowrap">' + esc(navLabels[4]) + '</a>' +
+    '    </nav>' +
+    '    <div class="flex items-center gap-2.5 shrink-0">' + headerPhoneHtml +
+    '      <a href="#booking" style="background:' + gradBtn + '" class="btn-shimmer hidden sm:inline-flex px-4 py-2 rounded-xl text-slate-950 font-extrabold text-xs shadow-lg hover:opacity-95 transition whitespace-nowrap">Book Priority Slot</a>' +
+    '      <button type="button" id="mobileNavBtn" class="lg:hidden p-2 rounded-xl bg-white/5 border border-white/15 text-slate-200 cursor-pointer" aria-label="Menu"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
+    '    </div>' +
+    '  </header>' +
+    '  <div id="mobileNavDrawer" class="hidden lg:hidden max-w-md mx-auto mt-2 p-4 rounded-2xl bg-slate-950/95 backdrop-blur-xl border border-white/15 space-y-2 text-sm font-semibold text-slate-200 shadow-2xl">' +
+    '    <a href="#showroom" class="mob-link block px-3 py-2 rounded-xl hover:bg-white/5">' + esc(navLabels[0]) + '</a>' +
+    '    <a href="#installation" class="mob-link block px-3 py-2 rounded-xl hover:bg-white/5">' + esc(navLabels[1]) + '</a>' +
+    '    <a href="#calculator" class="mob-link block px-3 py-2 rounded-xl hover:bg-white/5">' + esc(navLabels[2]) + '</a>' +
+    '    <a href="#services" class="mob-link block px-3 py-2 rounded-xl hover:bg-white/5">' + esc(navLabels[3]) + '</a>' +
+    '    <a href="#reviews" class="mob-link block px-3 py-2 rounded-xl hover:bg-white/5">' + esc(navLabels[4]) + '</a>' +
+    '    <a href="#booking" style="background:' + gradBtn + '" class="mob-link block px-3 py-2.5 rounded-xl text-slate-950 font-extrabold text-center">Book Priority Slot</a>' +
+    '  </div>' +
+    '</div>' +
+
+    '<section class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-14">' +
+    '  <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">' +
+    '    <div class="lg:col-span-6 space-y-5">' +
+    '      <div class="reveal in-view flex flex-wrap items-center gap-2.5">' +
+    '        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/5 border border-white/15 text-xs font-semibold" style="color:' + esc(a1) + '"><span class="w-2 h-2 rounded-full" style="background:' + esc(a2) + '"></span>' + esc(niche.label_en || 'Local Pro') + ' &bull; ' + esc(cityLabel) + '</span>' +
+    '        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-300"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>' + esc(niche.live_pulse_label || 'Open Today') + '</span>' +
+    '      </div>' +
+    '      <h1 class="reveal in-view font-display text-4xl sm:text-5xl lg:text-[3.3rem] font-extrabold leading-[1.06] tracking-tight text-white">' + esc(headlines[0]) + '<br /><span class="text-slate-300 font-bold">' + esc(headlines[1]) + '</span><br /><span class="text-accent-kinetic">' + esc(headlines[2]) + '</span></h1>' +
+    '      <p class="reveal in-view text-base sm:text-lg text-slate-300 leading-relaxed max-w-xl">' + esc(niche.hero_sub || '') + '</p>' +
+    '      <div class="reveal in-view flex flex-wrap items-center gap-3.5 pt-1">' +
+    '        <a href="#calculator" style="background:' + gradBtn + '" class="btn-shimmer px-6 py-3.5 rounded-2xl text-slate-950 font-extrabold text-sm sm:text-base shadow-xl hover:scale-[1.02] transition">' + esc(niche.cta_primary || 'Calculate Instant Price') + ' &rarr;</a>' +
+             heroPhoneBtn +
+    '      </div>' +
+    '      <div class="reveal in-view bento-card p-4 space-y-3">' +
+    '        <div class="flex items-center justify-between text-xs"><span class="font-bold text-white uppercase tracking-wider">' + esc(niche.dispatch_title || 'Instant Availability Check') + '</span><span class="font-semibold text-emerald-300">' + esc(niche.dispatch_free_tag || 'Same-Day') + '</span></div>' +
+    '        <form id="zipCheckForm" class="flex gap-2">' +
+    '          <input id="zipInput" type="text" value="' + esc(cityShort) + '" placeholder="' + esc(niche.dispatch_placeholder || 'Enter your neighborhood or ZIP') + '" class="flex-1 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/15 text-xs text-white focus:outline-none" />' +
+    '          <button type="submit" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer transition whitespace-nowrap">' + esc(niche.dispatch_btn || 'Check Availability') + '</button>' +
+    '        </form>' +
+    '        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs">' +
+    '          <span id="zipEtaText" class="text-emerald-200 font-medium"><span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>' + esc(niche.dispatch_unit || 'Priority Team') + ' has <strong>Same-Day Opening</strong> near ' + esc(cityShort) + ' &bull; Today 2:30 PM</span>' +
+    '          <a href="#booking" class="shrink-0 font-bold hover:underline whitespace-nowrap" style="color:' + esc(a1) + '">Reserve Slot &rarr;</a>' +
+    '        </div>' +
+    '      </div>' +
+    '      <div class="reveal in-view grid grid-cols-3 gap-4 pt-3 border-t border-white/10">' +
+             counters.map(function (c, i) {
+               var col = i === 1 ? a2 : (i === 2 ? a1 : '#ffffff');
+               return '<div><div class="font-display text-2xl sm:text-3xl font-extrabold" style="color:' + col + '"><span class="counter" data-target="' + c.target + '">0</span>' + esc(c.suffix) + '</div><div class="text-xs text-slate-400 mt-0.5">' + esc(c.label) + '</div></div>';
+             }).join('') +
+    '      </div>' +
+    '    </div>' +
+    '    <div class="lg:col-span-6 reveal in-view">' +
+    '      <div class="relative rounded-3xl overflow-hidden border border-white/15 shadow-2xl bg-slate-900">' +
+    '        <img id="heroParallaxImg" src="' + esc(imgUrl(niche.hero_image)) + '" alt="' + esc(biz) + '" class="w-full aspect-[16/11] object-cover scale-105 will-change-transform" />' +
+    '        <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent opacity-85"></div>' +
+    '        <div class="absolute top-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/80 backdrop-blur-md border border-white/15 text-xs flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span><span class="font-bold text-white">&#9733; 4.9 Local Favorite</span><span class="text-emerald-300 font-semibold">' + esc(trustPill.badge) + '</span></div>' +
+    '        <div class="absolute bottom-4 inset-x-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-2xl bg-slate-950/85 backdrop-blur-xl border border-white/15">' +
+    '          <div><div class="text-xs font-bold uppercase tracking-wider" style="color:' + esc(a1) + '">' + esc(cityLabel) + '</div><div class="text-sm font-bold text-white mt-0.5">' + esc(trustPill.title) + '</div></div>' +
+    '          <a href="#showroom" class="shrink-0 px-3.5 py-2 rounded-xl bg-white text-slate-950 font-extrabold text-xs hover:bg-slate-200 transition whitespace-nowrap">Explore ' + esc(navLabels[0]) + ' &darr;</a>' +
+    '        </div>' +
+    '      </div>' +
+    '    </div>' +
+    '  </div>' +
+    '</section>' +
+
+    (marquee.length ? '<div class="relative z-10 border-y border-white/10 bg-slate-950/60 py-4 marquee-wrap overflow-hidden"><div class="marquee-track">' + marqueeItemsHtml + '</div></div>' : '') +
+
+    '<section id="showroom" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-20 space-y-8">' +
+    '  <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-4">' +
+    '    <div><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a1) + '">' + esc(showroom.eyebrow || '') + '</span><h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-white">' + esc(showroom.heading || '') + '</h2><p class="mt-2 text-sm text-slate-400 max-w-2xl">' + esc(showroom.sub || '') + '</p></div>' +
+    '    <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white/5 border border-white/15 text-xs font-bold text-emerald-300 shrink-0"><span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>' + esc(showroom.inventory_pill || 'Ready Today') + '</span></div>' +
+    '  </div>' +
+    '  <div class="reveal grid lg:grid-cols-12 gap-6 items-stretch">' +
+    '    <div class="lg:col-span-5 flex flex-col gap-3">' + showroomBtnsHtml + '</div>' +
+    '    <div class="lg:col-span-7 bento-card p-5 sm:p-6 flex flex-col justify-between gap-5">' +
+    '      <div class="showroom-stage">' +
+    '        <img id="srImg" src="' + esc(imgUrl(firstSr.img)) + '" alt="' + esc(firstSr.name || '') + '" class="showroom-img" />' +
+    '        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent pointer-events-none"></div>' +
+    '        <div id="srStockBadge" class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold backdrop-blur-md">' + esc(firstSr.stock || 'Available') + '</div>' +
+    '        <div id="srRightBadge" class="absolute top-4 right-4 px-3 py-1.5 rounded-full bg-slate-950/80 border border-white/15 text-xs font-bold backdrop-blur-md" style="color:' + esc(a1) + '">' + esc(firstSr.badge_right || '') + '</div>' +
+    '        <div class="absolute bottom-4 inset-x-4"><div id="srCode" class="text-[11px] font-bold uppercase tracking-widest" style="color:' + esc(a1) + '">' + esc(firstSr.code || '') + '</div><h3 id="srTitle" class="font-display text-xl sm:text-2xl font-extrabold text-white">' + esc(firstSr.name || '') + '</h3></div>' +
+    '      </div>' +
+    '      <p id="srDesc" class="text-sm text-slate-300 leading-relaxed">' + esc(firstSr.desc || '') + '</p>' +
+    '      <div class="grid sm:grid-cols-3 gap-4">' +
+    '        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2"><div class="flex justify-between text-xs"><span class="text-slate-400 font-semibold">' + esc(srLabels[0]) + '</span><span id="srVal0" class="font-bold text-white">' + esc(firstSpecs[0][0]) + '</span></div><div class="spec-track"><div id="srBar0" class="spec-fill" style="width:' + firstSpecs[0][1] + '%"></div></div></div>' +
+    '        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2"><div class="flex justify-between text-xs"><span class="text-slate-400 font-semibold">' + esc(srLabels[1]) + '</span><span id="srVal1" class="font-bold text-emerald-300">' + esc(firstSpecs[1][0]) + '</span></div><div class="spec-track"><div id="srBar1" class="spec-fill" style="width:' + firstSpecs[1][1] + '%"></div></div></div>' +
+    '        <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2"><div class="flex justify-between text-xs"><span class="text-slate-400 font-semibold">' + esc(srLabels[2]) + '</span><span id="srVal2" class="font-bold" style="color:' + esc(a1) + '">' + esc(firstSpecs[2][0]) + '</span></div><div class="spec-track"><div id="srBar2" class="spec-fill" style="width:' + firstSpecs[2][1] + '%"></div></div></div>' +
+    '      </div>' +
+    '      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-white/10">' +
+    '        <div id="srTags" class="flex flex-wrap gap-1.5 text-[11px] text-slate-300">' + (firstSr.tags || []).map(function (t) { return '<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">' + esc(t) + '</span>'; }).join('') + '</div>' +
+    '        <button type="button" id="srQuoteBtn" style="background:' + gradBtn + '" class="btn-shimmer shrink-0 px-4 py-2.5 rounded-xl text-slate-950 font-extrabold text-xs cursor-pointer hover:opacity-95 transition whitespace-nowrap">' + esc(showroom.cta_calc_label || 'Price in Estimator') + ' &rarr;</button>' +
+    '      </div>' +
+    '    </div>' +
+    '  </div>' +
+    '</section>' +
+
+    '<section id="calculator" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-10">' +
+    '  <div class="reveal bento-card p-6 sm:p-10">' +
+    '    <div class="grid lg:grid-cols-12 gap-8 items-start">' +
+    '      <div class="lg:col-span-7 space-y-5">' +
+    '        <div><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a2) + '">' + esc(calc.eyebrow || '') + '</span><h2 class="mt-1 font-display text-2xl sm:text-3xl font-extrabold text-white">' + esc(calc.heading || '') + '</h2><p class="mt-1 text-sm text-slate-400">' + esc(calc.sub || '') + '</p></div>' +
+             renderCalcGroup(1, calc.group1, 1) +
+             renderCalcGroup(2, calc.group2, 1) +
+             renderCalcGroup(3, calc.group3, 0) +
+             renderCalcGroup(4, calc.group4, 0) +
+    '      </div>' +
+    '      <div class="lg:col-span-5 rounded-3xl bg-slate-950/90 border border-white/15 p-6 sm:p-7 space-y-5 shadow-2xl">' +
+    '        <div class="flex items-center justify-between"><span class="text-xs font-bold uppercase tracking-wider text-slate-400">Your Instant Estimate</span><span id="calcBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/10 text-emerald-300">Transparent Quote</span></div>' +
+    '        <div><div id="calcPrice" class="font-display text-5xl sm:text-6xl font-extrabold tracking-tight text-white">$0</div><div id="calcCompare" class="mt-2 text-xs text-slate-400"></div><div id="calcSub" class="mt-1 text-xs font-medium text-emerald-300"></div></div>' +
+    '        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-2 text-xs">' +
+    '          <div class="flex justify-between"><span class="text-slate-400">Selected Scope:</span><span id="calcSummary" class="font-bold text-white text-right"></span></div>' +
+    '          <div class="flex justify-between"><span class="text-slate-400">Est. Turnaround:</span><span id="calcTime" class="font-bold text-emerald-300"></span></div>' +
+    '        </div>' +
+    '        <button type="button" id="lockQuoteBtn" style="background:' + gradBtn + '" class="btn-shimmer w-full py-3.5 rounded-2xl text-slate-950 font-extrabold text-sm shadow-lg cursor-pointer hover:opacity-95 transition">Lock In Estimate &amp; Reserve Slot &rarr;</button>' +
+    '      </div>' +
+    '    </div>' +
+    '  </div>' +
+    '</section>' +
+
+    '<section id="installation" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-20 space-y-8">' +
+    '  <div class="reveal flex flex-col lg:flex-row lg:items-end justify-between gap-4">' +
+    '    <div><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a1) + '">' + esc(inst.eyebrow || '') + '</span><h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-white">' + esc(inst.heading || '') + '</h2><p class="mt-2 text-sm text-slate-400 max-w-2xl">' + esc(inst.sub || '') + '</p></div>' +
+    '    <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-emerald-300 shrink-0">' + esc(inst.duration_pill || 'Quality Verified') + '</div>' +
+    '  </div>' +
+    '  <div id="installGalleryWrap" class="reveal grid lg:grid-cols-12 gap-6 items-stretch">' +
+    '    <div class="lg:col-span-7 bento-card p-3 sm:p-4 flex flex-col justify-between">' +
+    '      <div class="showroom-stage">' +
+    '        <img id="instImg" src="' + esc(imgUrl(firstStep.img)) + '" alt="' + esc(firstStep.title || '') + '" class="showroom-img" />' +
+    '        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-transparent to-transparent pointer-events-none"></div>' +
+    '        <div id="instBadge" class="absolute top-4 left-4 px-3.5 py-1.5 rounded-full bg-slate-950/80 border border-white/20 text-xs font-extrabold backdrop-blur-md" style="color:' + esc(a1) + '">' + esc(firstStep.badge || '') + '</div>' +
+    '        <div class="absolute bottom-4 inset-x-4 space-y-1"><div id="instTool" class="text-[11px] font-bold uppercase tracking-widest text-emerald-300">' + esc(firstStep.tool || '') + '</div><h3 id="instTitle" class="font-display text-xl sm:text-2xl font-extrabold text-white">' + esc(firstStep.title || '') + '</h3><p id="instCaption" class="text-xs sm:text-sm text-slate-200 max-w-2xl">' + esc(firstStep.caption || '') + '</p></div>' +
+    '      </div>' +
+    '    </div>' +
+    '    <div class="lg:col-span-5 flex flex-col justify-between gap-3">' + stepBtnsHtml + '</div>' +
+    '  </div>' +
+    '</section>' +
+
+    '<section id="services" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-8">' +
+    '  <div class="reveal max-w-2xl"><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a2) + '">Full-Service Capabilities</span><h2 class="mt-2 font-display text-3xl sm:text-4xl font-extrabold text-white">Complete ' + esc(niche.label_en || '') + ' in ' + esc(cityShort) + '</h2></div>' +
+    '  <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">' + servicesHtml + '</div>' +
+    '</section>' +
+
+    '<section id="reviews" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-16 space-y-8">' +
+    '  <div class="reveal flex flex-col md:flex-row md:items-end justify-between gap-4">' +
+    '    <div class="space-y-3"><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a2) + '">Verified Local Clients</span><h2 class="font-display text-3xl sm:text-4xl font-extrabold text-white">Trusted Across ' + esc(cityLabel) + '</h2><div class="flex flex-wrap gap-2 pt-1">' + filterBtnsHtml + '</div></div>' +
+    '    <div class="inline-flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/15 shrink-0"><svg class="w-6 h-6 shrink-0" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg><span class="text-xs text-slate-300"><strong class="text-amber-400">&#9733; 4.9</strong> &bull; <strong class="text-white">Verified Local Reviews</strong><br />' + esc(cityLabel) + '</span></div>' +
+    '  </div>' +
+    '  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">' + revCardsHtml + '</div>' +
+    '</section>' +
+
+    '<section id="booking" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-16">' +
+    '  <div class="reveal bento-card p-6 sm:p-10 grid lg:grid-cols-12 gap-8 items-stretch">' +
+    '    <div class="lg:col-span-5 flex flex-col justify-between space-y-5">' +
+    '      <div class="space-y-2"><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a1) + '">Direct Local Scheduling</span><h2 class="font-display text-3xl font-extrabold text-white">Reserve Your Time With ' + esc(biz) + '</h2><p class="text-sm text-slate-300">' + (lead.address ? 'Located at <strong class="text-white">' + esc(lead.address) + '</strong>. ' : '') + 'Pick a window and our team confirms via text in 10 minutes.</p></div>' +
+    '      <div class="space-y-2"><div class="text-xs font-bold uppercase tracking-wider text-slate-400">Priority Slots Near ' + esc(cityShort) + '</div><div class="grid grid-cols-2 gap-2 text-xs font-bold"><button type="button" class="slot-btn px-3 py-2.5 rounded-xl bg-white/15 border border-white/40 text-white cursor-pointer">Today 2:30 PM</button><button type="button" class="slot-btn px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 cursor-pointer">Today 4:45 PM</button><button type="button" class="slot-btn px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 cursor-pointer">Tomorrow 9:00 AM</button><button type="button" class="slot-btn px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 cursor-pointer">Tomorrow 1:00 PM</button></div></div>' +
+    '      <form id="bookingForm" class="space-y-3">' +
+    '        <div class="grid sm:grid-cols-2 gap-3"><input type="text" required placeholder="Your Name" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none" /><input type="tel" required placeholder="(555) 234-5678" class="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none" /></div>' +
+    '        <select id="bkService" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white">' + bookingServiceOptions + '</select>' +
+    '        <textarea id="bkNotes" rows="2" placeholder="Optional details or preferred appointment window..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-sm text-white focus:outline-none"></textarea>' +
+    '        <button type="submit" style="background:' + gradBtn + '" class="btn-shimmer w-full py-3.5 rounded-xl text-slate-950 font-extrabold text-sm cursor-pointer">Confirm Priority Request &rarr;</button>' +
+    '      </form>' +
+    '      <div id="bookingToast" class="hidden p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-bold">Request queued! Our local coordinator will text to confirm your slot shortly.</div>' +
+    '    </div>' +
+    '    <div class="lg:col-span-7 relative rounded-2xl overflow-hidden border border-white/15 min-h-[340px] bg-slate-900">' +
+    '      <iframe title="Service Map" class="w-full h-full min-h-[340px] border-0 opacity-90" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + mapQuery + '&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>' +
+    '      <div class="absolute top-4 left-4 px-3.5 py-2 rounded-2xl bg-slate-950/90 border border-white/15 text-xs flex items-center gap-2 backdrop-blur-md"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span><span class="font-bold text-white">Serving ' + esc(cityLabel) + '</span></div>' +
+    '    </div>' +
+    '  </div>' +
+    '</section>' +
+
+    '<section id="faq" class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 py-16 space-y-6">' +
+    '  <div class="reveal text-center"><span class="text-xs font-extrabold uppercase tracking-widest" style="color:' + esc(a1) + '">Clear Answers</span><h2 class="mt-2 font-display text-3xl font-extrabold text-white">Frequently Asked Questions</h2></div>' +
+    '  <div class="space-y-3">' + faqHtml + '</div>' +
+    '</section>' +
+
+    '<footer class="relative z-10 border-t border-white/10 bg-slate-950/80 py-10 mt-10">' +
+    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">' +
+    '    <div><strong class="text-white">' + esc(biz) + '</strong> &bull; ' + esc(niche.label_en || '') + ' &bull; ' + esc(cityLabel) + '</div>' +
+    '    <div>&copy; ' + esc(year) + ' ' + esc(biz) + '. All rights reserved.</div>' +
+    '  </div>' +
+    '</footer>' +
+
+    '<div class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-white/15 p-2.5 flex gap-2">' +
+    (phoneHref ? '<a href="tel:' + esc(phoneHref) + '" class="flex-1 py-3 rounded-xl bg-white/10 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5">' + PHONE_SVG + '<span>Call Now</span></a>' : '') +
+    '  <a href="#booking" style="background:' + gradBtn + '" class="flex-1 py-3 rounded-xl text-slate-950 font-extrabold text-xs text-center flex items-center justify-center">Book Now</a>' +
+    '</div>';
+
+  // ---- Wire Interactive Handlers ----
+  var hideBarBtn = document.getElementById('vipHideBarBtn');
+  if (hideBarBtn) hideBarBtn.onclick = function () { document.getElementById('vipPreviewBar').classList.add('hidden'); };
+  var openClaimBtn = document.getElementById('vipOpenClaimBtn');
+  var closeClaimBtn = document.getElementById('vipCloseClaimBtn');
+  var modal = document.getElementById('claimModal');
+  if (openClaimBtn && modal) openClaimBtn.onclick = function () { modal.classList.remove('hidden'); };
+  if (closeClaimBtn && modal) closeClaimBtn.onclick = function () { modal.classList.add('hidden'); };
+  if (window.location.hash === '#claim' && modal) modal.classList.remove('hidden');
+
+  var claimForm = document.getElementById('claimReserveForm');
+  if (claimForm) {
+    claimForm.onsubmit = function (e) {
+      e.preventDefault();
+      var nameVal = document.getElementById('claimName').value || '';
+      var emailVal = document.getElementById('claimEmail').value || '';
+      var domainVal = document.getElementById('claimDomain').value || '';
+      var btn = document.getElementById('claimSubmitBtn');
+      btn.disabled = true; btn.textContent = 'Sending Launch Request...';
+      document.getElementById('mailtoFallback').href = 'mailto:' + agencyEmail + '?subject=' + encodeURIComponent('LAUNCH $' + offerPrice + ' VIP Website - ' + biz) +
+        '&body=' + encodeURIComponent('Hi Petro,\n\nPlease send the $' + offerPrice + ' Payoneer invoice for ' + biz + '.\nName: ' + nameVal + '\nEmail: ' + emailVal + '\nDomain: ' + domainVal);
+      fetch('https://formsubmit.co/ajax/' + encodeURIComponent(agencyEmail), {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ _subject: 'LAUNCH $' + offerPrice + ' VIP Website - ' + biz, business: biz, name: nameVal, email: emailVal, domain: domainVal, message: 'Send $' + offerPrice + ' Payoneer Invoice' })
+      }).catch(function () {}).finally(function () {
+        document.getElementById('claimSuccess').classList.remove('hidden');
+        btn.disabled = false; btn.textContent = 'Request Sent';
+      });
+    };
+  }
+
+  var mobBtn = document.getElementById('mobileNavBtn');
+  var mobDrawer = document.getElementById('mobileNavDrawer');
+  if (mobBtn && mobDrawer) {
+    mobBtn.onclick = function () { mobDrawer.classList.toggle('hidden'); };
+    mobDrawer.querySelectorAll('.mob-link').forEach(function (a) { a.onclick = function () { mobDrawer.classList.add('hidden'); }; });
+  }
+
+  var pBar = document.getElementById('scrollProgressBar');
+  var hWrap = document.getElementById('siteHeaderWrap');
+  var hImg = document.getElementById('heroParallaxImg');
+  var orbs = document.querySelectorAll('[data-parallax-orb]');
+  function onScrollTick() {
+    var y = window.scrollY || 0;
+    var docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    if (pBar) pBar.style.width = Math.min(100, Math.max(0, (y / docH) * 100)).toFixed(1) + '%';
+    if (hWrap) hWrap.classList.toggle('scrolled', y > 50);
+    if (hImg && y < 900) hImg.style.transform = 'scale(1.06) translateY(' + (y * 0.08).toFixed(1) + 'px)';
+    orbs.forEach(function (o) { o.style.transform = 'translate3d(0,' + (y * parseFloat(o.getAttribute('data-parallax-orb') || '0.04')).toFixed(1) + 'px,0)'; });
+  }
+  window.addEventListener('scroll', function () { requestAnimationFrame(onScrollTick); }, { passive: true });
+  onScrollTick();
+
+  var revealObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (entry.isIntersecting) {
+        var d = parseInt(entry.target.getAttribute('data-delay') || '0', 10);
+        setTimeout(function () { entry.target.classList.add('in-view'); }, d);
+        revealObs.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(function (el) { revealObs.observe(el); });
+
+  var counterObs = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var el = entry.target;
+      var target = parseInt(el.getAttribute('data-target') || '0', 10);
+      var t0 = performance.now();
+      function step(now) {
+        var p = Math.min(1, (now - t0) / 1100);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString();
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+      counterObs.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  document.querySelectorAll('.counter').forEach(function (el) { counterObs.observe(el); });
+
+  document.querySelectorAll('.bento-card').forEach(function (card) {
+    card.addEventListener('mousemove', function (e) {
+      var rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+      var rx = (((e.clientY - rect.top) / rect.height) - 0.5) * -3.5;
+      var ry = (((e.clientX - rect.left) / rect.width) - 0.5) * 3.5;
+      card.style.transform = 'perspective(900px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+    });
+    card.addEventListener('mouseleave', function () { card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)'; });
+  });
+
+  var zipForm = document.getElementById('zipCheckForm');
+  if (zipForm) {
+    zipForm.onsubmit = function (e) {
+      e.preventDefault();
+      var v = (document.getElementById('zipInput').value || cityShort).trim();
+      document.getElementById('zipEtaText').innerHTML = '<span class="inline-block w-2 h-2 rounded-full bg-emerald-400 mr-1.5"></span>' + esc(niche.dispatch_unit || 'Priority Team') + ' is <strong>~20 mins</strong> from <strong>' + esc(v) + '</strong> &bull; Same-Day Slot Available';
+    };
+  }
+
+  // Showroom Interaction
+  var activeSrIdx = 0;
+  function selectShowroom(idx) {
+    var items = showroom.items || [];
+    var it = items[idx];
+    if (!it) return;
+    activeSrIdx = idx;
+    document.querySelectorAll('.sr-btn').forEach(function (b, i) {
+      b.className = 'sr-btn text-left p-4 rounded-2xl border transition cursor-pointer ' + (i === idx ? 'bg-white/10 border-white/40 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10');
+    });
+    var im = document.getElementById('srImg');
+    if (im) { im.style.opacity = '0.25'; setTimeout(function () { im.src = imgUrl(it.img); im.alt = it.name; im.style.opacity = '1'; }, 130); }
+    document.getElementById('srStockBadge').textContent = it.stock || 'Available';
+    document.getElementById('srRightBadge').textContent = it.badge_right || '';
+    document.getElementById('srCode').textContent = it.code || '';
+    document.getElementById('srTitle').textContent = it.name || '';
+    document.getElementById('srDesc').textContent = it.desc || '';
+    var sp = it.specs || [['High', 90], ['Fast', 90], ['OEM', 90]];
+    for (var s = 0; s < 3; s++) {
+      document.getElementById('srVal' + s).textContent = sp[s][0];
+      document.getElementById('srBar' + s).style.width = sp[s][1] + '%';
+    }
+    document.getElementById('srTags').innerHTML = (it.tags || []).map(function (t) { return '<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10">' + esc(t) + '</span>'; }).join('');
+  }
+  document.querySelectorAll('.sr-btn').forEach(function (b) {
+    b.onclick = function () { selectShowroom(parseInt(b.getAttribute('data-sr-idx') || '0', 10)); };
+  });
+
+  // Calculator Interaction
+  var cIdx = { 1: 1, 2: 1, 3: 0, 4: 0 };
+  var dispPrice = 0;
+  var priceAnim = null;
+  function animatePrice(target) {
+    var el = document.getElementById('calcPrice');
+    if (!el) return;
+    var start = dispPrice;
+    if (start === target) { el.textContent = '$' + target.toLocaleString(); return; }
+    if (priceAnim) cancelAnimationFrame(priceAnim);
+    var t0 = performance.now();
+    function tick(now) {
+      var p = Math.min(1, (now - t0) / 340);
+      el.textContent = '$' + Math.round(start + (target - start) * (1 - Math.pow(1 - p, 3))).toLocaleString();
+      if (p < 1) priceAnim = requestAnimationFrame(tick); else dispPrice = target;
+    }
+    priceAnim = requestAnimationFrame(tick);
+  }
+  function renderCalc() {
+    document.querySelectorAll('.calc-opt').forEach(function (b) {
+      var g = parseInt(b.getAttribute('data-cg') || '1', 10);
+      var i = parseInt(b.getAttribute('data-ci') || '0', 10);
+      b.className = 'calc-opt px-3 py-2.5 rounded-xl border text-xs font-bold transition cursor-pointer text-left ' + (cIdx[g] === i ? 'bg-white/15 border-white/45 text-white shadow-sm' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10');
+    });
+    var o1 = (calc.group1 && calc.group1.options[cIdx[1]]) || { mult: 1, label: '' };
+    var o2 = (calc.group2 && calc.group2.options[cIdx[2]]) || { base: 199, label: '', time: '60 Mins' };
+    var o3 = (calc.group3 && calc.group3.options[cIdx[3]]) || { add: 0, label: '' };
+    var o4 = (calc.group4 && calc.group4.options[cIdx[4]]) || { discount_mult: 1, badge: 'Upfront', subline: '' };
+    var raw = (o2.base * o1.mult + o3.add) * o4.discount_mult;
+    var est = Math.max(49, Math.round(raw / 5) * 5);
+    var comp = Math.round((est * (calc.compare_mult || 1.65)) / 10) * 10;
+    animatePrice(est);
+    document.getElementById('calcBadge').textContent = o4.badge || 'Estimate Ready';
+    document.getElementById('calcCompare').innerHTML = esc(calc.compare_label || 'Avg. Competitor') + ': <s class="text-slate-500">$' + comp.toLocaleString() + '</s> &bull; <strong class="text-emerald-400">Save ~$' + Math.max(40, comp - est).toLocaleString() + '</strong>';
+    document.getElementById('calcSub').textContent = o4.subline || '';
+    document.getElementById('calcSummary').textContent = o1.label + ' • ' + o2.label;
+    document.getElementById('calcTime').textContent = o2.time || 'Same-Day';
+  }
+  document.querySelectorAll('.calc-opt').forEach(function (b) {
+    b.onclick = function () { cIdx[parseInt(b.getAttribute('data-cg'), 10)] = parseInt(b.getAttribute('data-ci'), 10); renderCalc(); };
+  });
+  renderCalc();
+
+  var srQuoteBtn = document.getElementById('srQuoteBtn');
+  if (srQuoteBtn) {
+    srQuoteBtn.onclick = function () {
+      var it = (showroom.items || [])[activeSrIdx];
+      if (it) { cIdx[2] = it.calc_g2_idx || 0; cIdx[3] = it.calc_g3_idx || 0; renderCalc(); }
+      var cSec = document.getElementById('calculator');
+      if (cSec) cSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+  }
+  var lockBtn = document.getElementById('lockQuoteBtn');
+  if (lockBtn) {
+    lockBtn.onclick = function () {
+      var notes = document.getElementById('bkNotes');
+      if (notes) notes.value = 'Locked-in online estimate: ' + document.getElementById('calcPrice').textContent + ' (' + document.getElementById('calcSummary').textContent + ').';
+      var bSec = document.getElementById('booking');
+      if (bSec) bSec.scrollIntoView({ behavior: 'smooth' });
+    };
+  }
+
+  // 4-Step Installation Gallery + Auto-Advance
+  var activeInst = 0, instPaused = false, instHover = false, instProg = 0;
+  function selectInst(idx, userClick) {
+    var steps = inst.steps || [];
+    var st = steps[idx];
+    if (!st) return;
+    activeInst = idx; instProg = 0;
+    if (userClick) instPaused = true;
+    document.querySelectorAll('.inst-btn').forEach(function (b, i) {
+      var act = i === idx;
+      b.className = 'inst-btn text-left p-4 rounded-2xl border transition cursor-pointer space-y-2 ' + (act ? 'bg-white/10 border-white/40 shadow-lg' : 'bg-white/5 border-white/10 hover:bg-white/10');
+      var numEl = b.querySelector('.inst-num');
+      if (numEl) {
+        numEl.className = 'inst-num w-8 h-8 rounded-lg font-display font-extrabold text-xs flex items-center justify-center ' + (act ? 'text-slate-950' : 'bg-white/10 text-slate-200');
+        numEl.style.background = act ? a1 : '';
+      }
+      var bar = document.getElementById('installBar-' + i);
+      if (bar) bar.style.width = act ? (instPaused ? '100%' : '0%') : '0%';
+    });
+    var im = document.getElementById('instImg');
+    if (im) { im.style.opacity = '0.25'; setTimeout(function () { im.src = imgUrl(st.img); im.alt = st.title; im.style.opacity = '1'; }, 130); }
+    document.getElementById('instBadge').textContent = st.badge || '';
+    document.getElementById('instTool').textContent = st.tool || '';
+    document.getElementById('instTitle').textContent = st.title || '';
+    document.getElementById('instCaption').textContent = st.caption || '';
+  }
+  document.querySelectorAll('.inst-btn').forEach(function (b) {
+    b.onclick = function () { selectInst(parseInt(b.getAttribute('data-inst-idx') || '0', 10), true); };
+  });
+  var instWrap = document.getElementById('installGalleryWrap');
+  if (instWrap) {
+    instWrap.addEventListener('mouseenter', function () { instHover = true; });
+    instWrap.addEventListener('mouseleave', function () { instHover = false; });
+  }
+  setInterval(function () {
+    if (instPaused || instHover || !(inst.steps && inst.steps.length)) return;
+    instProg += 2;
+    var bar = document.getElementById('installBar-' + activeInst);
+    if (bar) bar.style.width = Math.min(100, instProg) + '%';
+    if (instProg >= 100) selectInst((activeInst + 1) % inst.steps.length, false);
+  }, 90);
+
+  // Reviews Filter + Slots + Booking + FAQ
+  document.querySelectorAll('.rev-filter').forEach(function (btn) {
+    btn.onclick = function () {
+      var cat = btn.getAttribute('data-rev-cat');
+      document.querySelectorAll('.rev-filter').forEach(function (b) {
+        b.className = 'rev-filter px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition ' + (b === btn ? 'bg-white/15 border-white/40 text-white' : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10');
+      });
+      document.querySelectorAll('.rev-card').forEach(function (c) {
+        c.classList.toggle('hidden', cat !== 'all' && c.getAttribute('data-cat') !== cat);
+      });
+    };
+  });
+  document.querySelectorAll('.slot-btn').forEach(function (b) {
+    b.onclick = function () {
+      document.querySelectorAll('.slot-btn').forEach(function (x) { x.className = 'slot-btn px-3 py-2.5 rounded-xl bg-white/5 border border-white/10 text-slate-300 cursor-pointer'; });
+      b.className = 'slot-btn px-3 py-2.5 rounded-xl bg-white/15 border border-white/40 text-white cursor-pointer';
+      var notes = document.getElementById('bkNotes');
+      if (notes) notes.value = 'Preferred appointment slot: ' + b.textContent.trim();
+    };
+  });
+  var bkForm = document.getElementById('bookingForm');
+  if (bkForm) {
+    bkForm.onsubmit = function (e) { e.preventDefault(); document.getElementById('bookingToast').classList.remove('hidden'); e.target.reset(); };
+  }
+  document.querySelectorAll('.faq-toggle').forEach(function (b) {
+    b.onclick = function () { b.closest('.faq-item').classList.toggle('open'); };
+  });
+};
+
 (function () {
   var params = new URLSearchParams(window.location.search);
   var slug = params.get('s') || '';
@@ -46,24 +847,9 @@
   }
 
   var niche = niches[lead.niche] || niches.roofer || {};
-  var primaryHex = niche.primary_hex || '#1e3a8a';
-  var accentHex = niche.accent_hex || '#f97316';
   var cityLabel = lead.city_label || '';
-  var phoneDisplay = lead.phone_display || '';
-  var phoneHref = lead.phone_href || '';
-  var offerPrice = cfg.offer_price_usd || 249;
-  var origPrice = cfg.original_price_usd || 399;
-  var savings = Math.max(0, origPrice - offerPrice);
-  var monthlyCare = cfg.monthly_care_usd || 49;
-  var agencyName = cfg.agency_name || 'ApexLocal Web Studio';
-  var agencyEmail = cfg.agency_email || '3809779443a@gmail.com';
-  var checkoutUrl = (cfg.payment_checkout_url || '').trim();
-  var year = new Date().getFullYear();
-
   document.title = lead.business_name + ' | ' + (niche.label_en || 'Local Services') + (cityLabel ? ' in ' + cityLabel : '');
-  document.body.className = 'bg-slate-50 text-slate-900 antialiased pb-20 md:pb-0';
 
-  // Inject JSON-LD LocalBusiness Schema
   var ld = document.createElement('script');
   ld.type = 'application/ld+json';
   ld.textContent = JSON.stringify({
@@ -71,7 +857,7 @@
     '@type': 'LocalBusiness',
     name: lead.business_name,
     description: (niche.label_en || '') + ' serving ' + (cityLabel || 'your local area'),
-    telephone: phoneDisplay,
+    telephone: lead.phone_display || '',
     address: {
       '@type': 'PostalAddress',
       streetAddress: lead.address || cityLabel || '',
@@ -83,270 +869,7 @@
   });
   document.head.appendChild(ld);
 
-  var services = niche.services || [];
-  var faqs = niche.faqs || [];
-  var gallery = niche.gallery || [];
-  var testimonials = niche.testimonials || [];
-  var heroImg = niche.hero_image || '';
-  var logoHtml = lead.domain
-    ? '<span style="background:' + esc(primaryHex) + '" class="w-9 h-9 rounded-xl text-white flex items-center justify-center text-sm font-black shadow-sm overflow-hidden"><img src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(lead.domain) + '&sz=128" alt="" class="w-6 h-6 object-contain rounded" onerror="this.remove()" /></span>'
-    : '<span style="background:' + esc(primaryHex) + '" class="w-9 h-9 rounded-xl text-white flex items-center justify-center text-sm font-black shadow-sm">' + esc(lead.business_name.slice(0, 2).toUpperCase()) + '</span>';
-  var heroBgStyle = heroImg
-    ? 'background-image:linear-gradient(105deg,rgba(15,23,42,0.92) 0%,rgba(15,23,42,0.78) 52%,rgba(15,23,42,0.52) 100%),url(' + esc(heroImg) + ');background-size:cover;background-position:center;'
-    : 'background:linear-gradient(135deg,' + esc(primaryHex) + ' 0%,#0f172a 60%,#1e293b 100%);';
-  var galleryCardsHtml = gallery.map(function (g) {
-    return '<div class="group bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm hover:shadow-xl transition">' +
-      '<div class="aspect-[16/10] overflow-hidden bg-slate-200 relative">' +
-      '<img src="' + esc(g.img) + '" alt="' + esc(g.title) + '" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />' +
-      '<span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold bg-slate-950/75 text-white backdrop-blur-sm">' + esc(g.tag) + '</span>' +
-      '</div><div class="p-5"><h3 class="text-base font-extrabold text-slate-900">' + esc(g.title) + '</h3>' +
-      '<p class="mt-1 text-xs text-slate-500">Delivered by ' + esc(lead.business_name) + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') + '</p></div></div>';
-  }).join('');
-  var reviewsHtml = testimonials.map(function (r) {
-    return '<div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between">' +
-      '<div><div class="text-amber-400 text-base tracking-widest mb-3">&#9733;&#9733;&#9733;&#9733;&#9733;</div>' +
-      '<p class="text-sm text-slate-700 leading-relaxed">&ldquo;' + esc(r.text) + '&rdquo;</p></div>' +
-      '<div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">' +
-      '<div><div class="font-extrabold text-slate-900">' + esc(r.name) + '</div><div class="text-slate-500">' + esc(r.role) + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') + '</div></div>' +
-      '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-bold">Verified</span></div></div>';
-  }).join('');
-  var mapQuery = encodeURIComponent(lead.address || cityLabel || 'United States');
-
-  var claimBtnHtml = checkoutUrl
-    ? '<a href="' + esc(checkoutUrl) + '" target="_blank" rel="noopener" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow">Claim &amp; Launch This Website ($' + esc(offerPrice) + ') &rarr;</a>'
-    : '<button type="button" id="openClaimBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow cursor-pointer">Claim &amp; Launch This Website ($' + esc(offerPrice) + ') &rarr;</button>';
-
-  var headerPhoneHtml = phoneHref
-    ? '<a href="tel:' + esc(phoneHref) + '" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-900 font-bold text-sm transition"><span>&#128222;</span> ' + esc(phoneDisplay) + '</a>'
-    : '';
-
-  var heroPhoneHtml = phoneHref
-    ? '<a href="tel:' + esc(phoneHref) + '" style="background:' + esc(accentHex) + '" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl text-white font-extrabold text-base shadow-lg hover:opacity-95 transition"><span>&#128222;</span> Call ' + esc(phoneDisplay) + ' Now</a>'
-    : '';
-
-  var serviceOptionsHtml = services.map(function (s) {
-    return '<option value="' + esc(s.title) + '">' + esc(s.title) + '</option>';
-  }).join('');
-
-  var serviceCardsHtml = services.map(function (s, idx) {
-    return '<div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md transition">' +
-      '<div style="background:' + esc(primaryHex) + '" class="w-11 h-11 rounded-xl text-white flex items-center justify-center font-bold text-sm mb-4">0' + (idx + 1) + '</div>' +
-      '<h3 class="text-lg font-extrabold text-slate-900">' + esc(s.title) + '</h3>' +
-      '<p class="mt-2 text-sm text-slate-600 leading-relaxed">' + esc(s.desc) + '</p>' +
-      '<a href="#quote" style="color:' + esc(accentHex) + '" class="inline-flex items-center gap-1 mt-4 text-xs font-bold hover:underline">Request Quote &rarr;</a>' +
-      '</div>';
-  }).join('');
-
-  var faqHtml = faqs.map(function (pair, idx) {
-    return '<details class="group bg-white border border-slate-200 rounded-2xl p-5 shadow-sm"' + (idx === 0 ? ' open' : '') + '>' +
-      '<summary class="flex items-center justify-between cursor-pointer font-bold text-slate-900 list-none">' +
-      '<span>' + esc(pair[0]) + '</span><span class="text-slate-400 group-open:rotate-45 transition text-xl leading-none">+</span>' +
-      '</summary><p class="mt-3 text-sm text-slate-600 leading-relaxed">' + esc(pair[1]) + '</p></details>';
-  }).join('');
-
-  var mailSubject = encodeURIComponent('LAUNCH $' + offerPrice + ' Website - ' + lead.business_name);
-  var mailBody = encodeURIComponent('Hi,\n\nPlease send the $' + offerPrice + ' Payoneer invoice to launch our new website for ' + lead.business_name + '.');
-
-  app.innerHTML =
-    '<div class="bg-slate-950 text-white border-b border-emerald-500/40 px-4 py-2.5 text-xs sm:text-sm sticky top-0 z-50 shadow-lg">' +
-    '  <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5">' +
-    '    <div class="flex items-center gap-2 text-center sm:text-left">' +
-    '      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE PREVIEW</span>' +
-    '      <span>Custom Website Preview Built for <strong class="text-white">' + esc(lead.business_name) + '</strong> — 48h Launch Special: <s class="opacity-60">$' + esc(origPrice) + '</s> <strong class="text-emerald-300">$' + esc(offerPrice) + ' one-time</strong></span>' +
-    '    </div>' +
-    '    <div class="flex items-center gap-2 shrink-0">' +
-    '      <a href="audit.html?s=' + encodeURIComponent(slug) + '" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold border border-slate-700 transition">See Your Website Audit (' + esc(lead.audit_score) + '/100)</a>' +
-           claimBtnHtml +
-    '    </div>' +
-    '  </div>' +
-    '</div>' +
-
-    '<div id="claimModal" class="hidden fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">' +
-    '  <div class="bg-white rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">' +
-    '    <button type="button" id="closeClaimBtn" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer">&times;</button>' +
-    '    <div class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 mb-3">24-Hour Turnkey Launch</div>' +
-    '    <h3 class="text-2xl font-extrabold text-slate-900">Launch This Website for ' + esc(lead.business_name) + '</h3>' +
-    '    <p class="mt-2 text-sm text-slate-600 leading-relaxed">We already built your mobile-first website with click-to-call, instant lead capture, and Google LocalBusiness Schema.</p>' +
-    '    <div class="mt-4 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2 text-sm">' +
-    '      <div class="flex justify-between"><span class="text-slate-600">48h Launch Special (Save $' + esc(savings) + ' off $' + esc(origPrice) + '):</span><strong class="text-emerald-700"><s class="text-slate-400 font-normal">$' + esc(origPrice) + '</s> $' + esc(offerPrice) + '</strong></div>' +
-    '      <div class="flex justify-between"><span class="text-slate-600">Optional Hosting, SSL &amp; Updates:</span><strong class="text-slate-900">$' + esc(monthlyCare) + '/mo</strong></div>' +
-    '      <div class="flex justify-between"><span class="text-slate-600">Preview Built By:</span><strong class="text-slate-900">' + esc(agencyName) + '</strong></div>' +
-    '    </div>' +
-    '    <form id="claimReserveForm" class="mt-4 space-y-3">' +
-    '      <input id="claimName" type="text" required placeholder="Your Name" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />' +
-    '      <input id="claimEmail" type="email" required placeholder="Best Email for $' + esc(offerPrice) + ' Payoneer Invoice" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />' +
-    '      <input id="claimDomain" type="text" value="' + esc(lead.domain || '') + '" placeholder="Your Domain (e.g. yourbusiness.com)" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />' +
-    '      <button id="claimSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">Request Instant Launch &amp; $' + esc(offerPrice) + ' Payoneer Invoice</button>' +
-    '    </form>' +
-    '    <div id="claimSuccess" class="hidden mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm space-y-2.5">' +
-    '      <div class="font-bold">Launch request received for ' + esc(lead.business_name) + '!</div>' +
-    '      <p class="text-xs text-emerald-800">We will send your official Payoneer invoice ($' + esc(offerPrice) + ') and launch your site within 24 hours. Want instant priority?</p>' +
-    '      <a id="mailtoFallback" href="mailto:' + esc(agencyEmail) + '?subject=' + mailSubject + '&body=' + mailBody + '" class="inline-block w-full text-center py-2.5 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition">Click Here to Confirm via Email &amp; Receive Your $' + esc(offerPrice) + ' Payoneer Invoice &rarr;</a>' +
-    '    </div>' +
-    '  </div>' +
-    '</div>' +
-
-    '<header class="bg-white/95 backdrop-blur border-b border-slate-200 sticky top-0 z-40">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">' +
-    '    <a href="#" class="flex items-center gap-2.5 font-extrabold text-lg sm:text-xl text-slate-900 tracking-tight">' +
-           logoHtml +
-    '      <span class="truncate max-w-[220px] sm:max-w-xs">' + esc(lead.business_name) + '</span>' +
-    '    </a>' +
-    '    <nav class="hidden md:flex items-center gap-7 text-sm font-semibold text-slate-600">' +
-    '      <a href="#work" class="hover:text-slate-900 transition">Our Work</a>' +
-    '      <a href="#services" class="hover:text-slate-900 transition">Services</a>' +
-    '      <a href="#reviews" class="hover:text-slate-900 transition">Reviews</a>' +
-    '      <a href="#faq" class="hover:text-slate-900 transition">FAQ</a>' +
-    '      <a href="#location" class="hover:text-slate-900 transition">Location</a>' +
-    '    </nav>' +
-    '    <div class="flex items-center gap-2.5">' + headerPhoneHtml +
-    '      <a href="#quote" style="background:' + esc(accentHex) + '" class="px-4 py-2 rounded-xl text-white font-bold text-sm shadow-sm hover:opacity-95 transition">Free Estimate</a>' +
-    '    </div>' +
-    '  </div>' +
-    '</header>' +
-
-    '<section style="' + heroBgStyle + '" class="text-white relative overflow-hidden">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16 sm:py-24 relative grid lg:grid-cols-12 gap-10 items-center">' +
-    '    <div class="lg:col-span-7 space-y-6">' +
-    '      <div class="flex flex-wrap items-center gap-2.5">' +
-    '        <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-xs sm:text-sm font-semibold text-white">' +
-    '          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>' + esc(niche.hero_badge || '') + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') +
-    '        </span>' +
-    '        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400/20 backdrop-blur-md border border-amber-300/35 text-xs font-bold text-amber-200">&#9733;&#9733;&#9733;&#9733;&#9733; 4.9 Local Rating</span>' +
-    '      </div>' +
-    '      <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-extrabold leading-[1.08] tracking-tight drop-shadow-sm">' + esc(niche.hero_headline || '') + '</h1>' +
-    '      <p class="text-base sm:text-lg text-slate-200 max-w-2xl leading-relaxed">' + esc(niche.hero_sub || '') + '</p>' +
-    '      <div class="flex flex-wrap items-center gap-3.5 pt-2">' + heroPhoneHtml +
-    '        <a href="#quote" class="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-white text-slate-900 font-bold text-base shadow-lg hover:bg-slate-100 transition">' + esc(niche.cta_primary || 'Request Quote') + ' &rarr;</a>' +
-    '      </div>' +
-    '      <div class="grid grid-cols-3 gap-4 pt-5 border-t border-white/20 max-w-lg text-xs sm:text-sm">' +
-    '        <div><div class="font-extrabold text-xl text-white">5.0 &#9733;</div><div class="text-slate-200">Verified Local Care</div></div>' +
-    '        <div><div class="font-extrabold text-xl text-white">Same-Day</div><div class="text-slate-200">Priority Response</div></div>' +
-    '        <div><div class="font-extrabold text-xl text-white">Upfront</div><div class="text-slate-200">Written Estimates</div></div>' +
-    '      </div>' +
-    '    </div>' +
-    '    <div id="quote" class="lg:col-span-5">' +
-    '      <div class="bg-white text-slate-900 rounded-2xl p-6 sm:p-7 shadow-2xl border border-slate-200">' +
-    '        <h2 class="text-xl font-extrabold">Request Your Fast Quote</h2>' +
-    '        <p class="text-sm text-slate-500 mt-1">Tell ' + esc(lead.business_name) + ' what you need' + (cityLabel ? ' in ' + esc(cityLabel) : '') + '. Fast response guaranteed.</p>' +
-    '        <form id="quoteForm" class="mt-5 space-y-3.5">' +
-    '          <div><label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Full Name</label><input type="text" required placeholder="John Smith" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>' +
-    '          <div class="grid sm:grid-cols-2 gap-3">' +
-    '            <div><label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Phone Number</label><input type="tel" required placeholder="(555) 234-5678" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" /></div>' +
-    '            <div><label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Service Needed</label><select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">' + serviceOptionsHtml + '</select></div>' +
-    '          </div>' +
-    '          <div><label class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">How Can We Help?</label><textarea rows="3" placeholder="Briefly describe your issue or preferred appointment day..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"></textarea></div>' +
-    '          <button type="submit" style="background:' + esc(accentHex) + '" class="w-full py-3.5 rounded-xl text-white font-extrabold text-sm shadow-md hover:opacity-95 transition cursor-pointer">' + esc(niche.cta_primary || 'Request Quote') + ' &rarr;</button>' +
-    '          <p class="text-[11px] text-center text-slate-400">No obligation &bull; Fast local callback from ' + esc(lead.business_name) + '</p>' +
-    '        </form>' +
-    '        <div id="quoteToast" class="hidden mt-4 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm font-semibold">Thank you! Your request has been queued for ' + esc(lead.business_name) + '.</div>' +
-    '      </div>' +
-    '    </div>' +
-    '  </div>' +
-    '</section>' +
-
-    (galleryCardsHtml ? '<section id="work" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6"><div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4"><div class="max-w-2xl"><span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Craftsmanship &amp; Quality</span><h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">See Why Local Clients Trust ' + esc(lead.business_name) + '</h2><p class="mt-3 text-slate-600">Modern equipment, spotless attention to detail, and lasting results across ' + esc(cityLabel || 'your neighborhood') + '.</p></div><a href="#quote" style="color:' + esc(accentHex) + '" class="inline-flex items-center gap-2 text-sm font-bold hover:underline shrink-0">Request Your Estimate &rarr;</a></div><div class="mt-10 grid md:grid-cols-3 gap-6">' + galleryCardsHtml + '</div></section>' : '') +
-
-    '<section id="services" class="py-16 sm:py-20 bg-white border-y border-slate-200">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6">' +
-    '    <div class="max-w-2xl">' +
-    '      <span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Our Core Services</span>' +
-    '      <h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">Complete ' + esc(niche.label_en || 'Service') + ' Solutions</h2>' +
-    '      <p class="mt-3 text-slate-600">Trusted by local families and businesses' + (cityLabel ? ' throughout ' + esc(cityLabel) : '') + ' for precision work and fair pricing.</p>' +
-    '    </div>' +
-    '    <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-6">' + serviceCardsHtml + '</div>' +
-    '  </div>' +
-    '</section>' +
-
-    (reviewsHtml ? '<section id="reviews" class="py-16 sm:py-20 max-w-7xl mx-auto px-4 sm:px-6"><div class="text-center max-w-2xl mx-auto"><span style="color:' + esc(accentHex) + '" class="text-xs font-extrabold uppercase tracking-wider">Verified Local Feedback</span><h2 class="mt-2 text-3xl sm:text-4xl font-extrabold text-slate-900">Rated 5 Stars by ' + esc(cityLabel || 'Local') + ' Customers</h2></div><div class="mt-10 grid md:grid-cols-3 gap-6">' + reviewsHtml + '</div></section>' : '') +
-
-    '<section id="location" class="py-16 bg-slate-900 text-white">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 grid lg:grid-cols-12 gap-8 items-center">' +
-    '    <div class="lg:col-span-5 space-y-4">' +
-    '      <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">Service Area &amp; Direct Dispatch</span>' +
-    '      <h2 class="text-3xl sm:text-4xl font-extrabold">' + esc(lead.business_name) + '</h2>' +
-    '      <p class="text-slate-300 leading-relaxed text-sm sm:text-base">When you call ' + esc(lead.business_name) + ', you reach real local professionals who treat your property and time with respect.</p>' +
-           (lead.address ? '<p class="text-sm text-slate-200"><strong class="text-white">Address:</strong> ' + esc(lead.address) + '</p>' : '') +
-           (phoneDisplay ? '<p class="text-sm text-slate-200"><strong class="text-white">Direct Phone:</strong> <a href="tel:' + esc(phoneHref) + '" class="text-emerald-300 underline font-bold">' + esc(phoneDisplay) + '</a></p>' : '') +
-    '      <div class="pt-2 flex flex-wrap gap-3">' +
-           (phoneHref ? '<a href="tel:' + esc(phoneHref) + '" style="background:' + esc(accentHex) + '" class="px-5 py-3 rounded-xl text-white font-bold text-sm shadow-lg">Call ' + esc(phoneDisplay) + '</a>' : '') +
-    '        <a href="#quote" class="px-5 py-3 rounded-xl bg-white text-slate-900 font-bold text-sm">Book Online &rarr;</a>' +
-    '      </div>' +
-    '    </div>' +
-    '    <div class="lg:col-span-7">' +
-    '      <div class="rounded-2xl overflow-hidden border border-slate-700 shadow-2xl bg-slate-800 h-72 sm:h-80">' +
-    '        <iframe title="Service Area Map" class="w-full h-full border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=' + mapQuery + '&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>' +
-    '      </div>' +
-    '    </div>' +
-    '  </div>' +
-    '</section>' +
-
-    '<section id="faq" class="py-16 sm:py-20 max-w-4xl mx-auto px-4 sm:px-6">' +
-    '  <div class="text-center max-w-2xl mx-auto"><h2 class="text-3xl font-extrabold text-slate-900">Frequently Asked Questions</h2></div>' +
-    '  <div class="mt-10 space-y-4">' + faqHtml + '</div>' +
-    '</section>' +
-
-    '<footer class="bg-slate-950 text-slate-400 py-10 border-t border-slate-800">' +
-    '  <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">' +
-    '    <div><strong class="text-white">' + esc(lead.business_name) + '</strong> &mdash; ' + esc(niche.label_en || '') + (cityLabel ? ' &bull; ' + esc(cityLabel) : '') + '</div>' +
-    '    <div>&copy; ' + esc(year) + ' ' + esc(lead.business_name) + '. All rights reserved.</div>' +
-    '  </div>' +
-    '</footer>' +
-
-    '<div class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 p-2.5 flex gap-2 shadow-2xl">' +
-    (phoneHref ? '<a href="tel:' + esc(phoneHref) + '" style="background:' + esc(primaryHex) + '" class="flex-1 py-3 rounded-xl text-white font-extrabold text-sm text-center">&#128222; Call Now</a>' : '') +
-    '  <a href="#quote" style="background:' + esc(accentHex) + '" class="flex-1 py-3 rounded-xl text-white font-extrabold text-sm text-center">Free Quote</a>' +
-    '</div>';
-
-  var openBtn = document.getElementById('openClaimBtn');
-  var closeBtn = document.getElementById('closeClaimBtn');
-  var modal = document.getElementById('claimModal');
-  if (openBtn && modal) openBtn.onclick = function () { modal.classList.remove('hidden'); };
-  if (closeBtn && modal) closeBtn.onclick = function () { modal.classList.add('hidden'); };
-  if (window.location.hash === '#claim' && modal) modal.classList.remove('hidden');
-
-  var claimForm = document.getElementById('claimReserveForm');
-  if (claimForm) {
-    claimForm.onsubmit = function (e) {
-      e.preventDefault();
-      var nameVal = document.getElementById('claimName').value || '';
-      var emailVal = document.getElementById('claimEmail').value || '';
-      var domainVal = document.getElementById('claimDomain').value || '';
-      var btn = document.getElementById('claimSubmitBtn');
-      btn.disabled = true;
-      btn.textContent = 'Sending Launch Request...';
-
-      var fb = document.getElementById('mailtoFallback');
-      fb.href = 'mailto:' + agencyEmail + '?subject=' + encodeURIComponent('LAUNCH $' + offerPrice + ' Website - ' + lead.business_name) +
-        '&body=' + encodeURIComponent('Hi,\n\nPlease send the $' + offerPrice + ' Payoneer invoice to launch the new website for ' + lead.business_name + '.\n\nName: ' + nameVal + '\nEmail: ' + emailVal + '\nDomain: ' + domainVal);
-
-      fetch('https://formsubmit.co/ajax/' + encodeURIComponent(agencyEmail), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          _subject: 'LAUNCH $' + offerPrice + ' Website - ' + lead.business_name,
-          business: lead.business_name,
-          name: nameVal,
-          email: emailVal,
-          domain: domainVal,
-          message: 'Send $' + offerPrice + ' Payoneer Invoice'
-        })
-      }).catch(function () {}).finally(function () {
-        document.getElementById('claimSuccess').classList.remove('hidden');
-        btn.disabled = false;
-        btn.textContent = 'Request Sent \u2713';
-      });
-    };
-  }
-
-  var quoteForm = document.getElementById('quoteForm');
-  if (quoteForm) {
-    quoteForm.onsubmit = function (e) {
-      e.preventDefault();
-      document.getElementById('quoteToast').classList.remove('hidden');
-      e.target.reset();
-    };
-  }
+  window.mountApexVipSite(app, cfg, niche, lead, slug, true, null);
 })();
 </script>
 </body>
